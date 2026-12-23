@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>現場回憶錄｜每一場，都是一顆星</title>
+<meta name="description" content="把你去過的每一場演唱會收成一片星空：最早的一場在中心，越近的越外圈。點一顆星，回到那個晚上。">
+<meta name="theme-color" content="#07124f">
+<meta property="og:title" content="現場回憶錄">
+<meta property="og:description" content="你去過的每一場，都是一顆星。">
+<meta property="og:image" content="og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307124f'/%3E%3Cellipse cx='27' cy='33' rx='15' ry='18' fill='%23f4e58a'/%3E%3Cellipse cx='48' cy='40' rx='6' ry='12' fill='%23f4e58a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500..800&family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#07124f;--deep:#040a33;--star:#f4e58a;--mute:#b4bcec;--serif:"Bodoni Moda","Noto Serif TC",serif;--r-m:12px}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:#fff;font-family:"Noto Sans TC",system-ui,sans-serif;font-weight:500;overflow:hidden;-webkit-font-smoothing:antialiased}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;
+  background:radial-gradient(120% 90% at 70% 40%,#1a2190 0%,var(--night) 45%,var(--deep) 100%)}
+canvas.hit{cursor:pointer}
+.skip{position:fixed;left:16px;top:-80px;z-index:20;background:#fff;color:var(--night);padding:12px 18px;border-radius:var(--r-m);font-weight:700;text-decoration:none}
+.skip:focus{top:16px}
+.brand{position:fixed;z-index:2;left:clamp(24px,6vw,96px);top:22px;display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;
+  font-family:var(--serif);font-weight:600;font-size:22px;letter-spacing:.06em}
+.brand i{width:26px;height:30px;background:var(--star);border-radius:55% 45% 48% 52%/60% 58% 42% 40%;display:block}
+.brand i+i{width:10px;height:22px;margin-left:-6px;align-self:flex-end;border-radius:40% 60% 50% 50%}
+.hero{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(24px,6vw,96px);max-width:760px;pointer-events:none}
+.hero>*{pointer-events:auto}
+h1{margin:0;font-family:var(--serif);font-weight:600;line-height:1.18;font-size:clamp(40px,6.6vw,100px);letter-spacing:.02em;text-shadow:0 0 40px rgba(10,20,120,.8)}
+.lede{margin:1.6em 0 0;max-width:26em;font-size:clamp(15px,1.3vw,18px);line-height:2;text-shadow:0 0 16px var(--deep)}
+.go{margin-top:2em;align-self:flex-start;display:inline-flex;align-items:center;min-height:52px;padding:0 30px;border-radius:999px;border:1px solid #fff;
+  color:var(--night);background:#fff;text-decoration:none;font-weight:700;font-size:16px;transition:background .2s,border-color .2s,transform .12s}
+.go:hover{background:var(--star);border-color:var(--star)}
+.go:active{transform:scale(.97)}
+a:focus-visible{outline:3px solid var(--star);outline-offset:4px}
+/* 星星的說明牌：滑到、點到或用鍵盤走到某顆星時出現 */
+.tip{position:fixed;z-index:3;left:0;top:0;max-width:min(280px,70vw);padding:10px 14px;border-radius:var(--r-m);background:rgba(4,10,51,.9);
+  border:1px solid rgba(255,255,255,.3);color:#fff;text-decoration:none;font-size:14px;line-height:1.5;pointer-events:none;opacity:0;transition:opacity .15s}
+.tip.on{opacity:1;pointer-events:auto}
+.tip b{display:block;font-size:16px;font-weight:700}
+.tip span{color:var(--mute)}
+/* 給鍵盤和螢幕閱讀器的場次清單：看不到，但走得到 */
+.list{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0;list-style:none}
+@media (max-width:640px){.hero{justify-content:flex-end;padding-bottom:calc(40px + env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion:reduce){.tip,.go{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#go">跳到「打開回憶錄」</a>
+<canvas id="sky" aria-hidden="true"></canvas>
+<a class="brand" href="index.html"><i aria-hidden="true"></i><i aria-hidden="true"></i>現場回憶錄</a>
+<main class="hero">
+  <h1>每一場，<br>都是一顆星。</h1>
+  <p class="lede" id="lede"></p>
+  <a class="go" id="go" href="index.html">打開回憶錄</a>
+  <ol class="list" id="list" aria-label="所有場次，從最早到最近"></ol>
+</main>
+<a class="tip" id="tip" href="index.html"></a>
+<script>
+// 資料：有自己的紀錄就用自己的，沒有就用和回憶錄同一份虛構範例
+const SAMPLE=`日期,藝人,演出名稱,場館,城市,座位,心得
+2019-03-16,潮間帶,第一次巡迴「退潮」,Legacy Taipei,台北,站席,第一次自己一個人去看。
+2019-11-02,Night Ferry,Harbor Lights Tour,The Wall,台北,站席,
+2020-01-11,潮間帶,退潮 安可場,駁二 LIVE WAREHOUSE,高雄,站席,
+2022-08-20,白晝電台,正午放送,台北小巨蛋,台北,黃 2D 區 14 排 8 號,等了兩年半。
+2022-12-03,潮間帶,滿潮,台北小巨蛋,台北,紅 1B 區 6 排 21 號,
+2023-04-15,Kumo Parade,雲の行進 2023,Zepp Haneda,東京,1F 立見 A210,第一次飛出去看。
+2023-04-16,Kumo Parade,雲の行進 2023,Zepp Haneda,東京,1F 立見 B045,
+2023-09-09,林予鹿,鹿鳴,高雄巨蛋,高雄,2 樓 B5 區 11 排 3 號,
+2024-02-24,潮間帶,滿潮 Final,高雄巨蛋,高雄,搖滾區 A2,安可唱了第一張的歌。
+2024-05-18,Night Ferry,Last Boat Home,Zepp New Taipei,新北,站席,
+2024-07-27,Kumo Parade,雲の行進 夏,大阪城ホール,大阪,スタンド H 列 32 番,
+2024-10-12,白晝電台,午後三點,台北流行音樂中心,台北,2 樓 4 排 17 號,
+2024-12-21,南方四重奏,冬至,衛武營戶外劇場,高雄,自由入座,
+2025-06-07,潮間帶,十週年「潮汐表」,台北大巨蛋,台北,B1 內野 112 區 9 排 4 號,
+2025-11-15,Kumo Parade,雲の行進 Dome,東京巨蛋,東京,1 塁側 23 通路 14 列 201 番,
+2026-09-18,林予鹿,鹿鳴 II,台北小巨蛋,台北,紅 2A 區 3 排 12 號,`;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hash(s){let h=7;for(const ch of s)h=(h*37+ch.codePointAt(0))%3600;return h}
+const hue=name=>190+hash(name)%150;   // 和回憶錄的票根同一套顏色
+const todayIso=(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date());
+let shows=[];
+try{
+  shows=JSON.parse(localStorage.getItem('memoir_shows')||'[]')
+    .filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Array.isArray(r.artists)&&r.artists[0])
+    .map(r=>({date:r.date,artist:String(r.artists[0]),title:String(r.title||''),venue:String(r.venue||'')}));
+}catch(e){}
+if(!shows.length)shows=SAMPLE.split('\n').slice(1).map(l=>{const c=l.split(',');return {date:c[0],artist:c[1].split('、')[0],title:c[2],venue:c[3]}});
+shows=shows.filter(s=>s.date<=todayIso).sort((a,b)=>a.date<b.date?-1:1);
+const n=shows.length,link=s=>'index.html?open='+encodeURIComponent(s.date+'|'+s.artist),when=s=>s.date.replace(/-/g,'.');
+document.getElementById('lede').textContent=n
+  ?`你去過的 ${n} 場現場都在這裡。最早的一場在中心，越近的越外圈。點一顆星，回到那個晚上。`
+  :'這片星空還是空的。記下第一場，它就會亮起第一顆星。';
+document.getElementById('list').innerHTML=shows.map((s,i)=>`<li><a href="${esc(link(s))}" data-i="${i}">${esc(when(s))}　${esc(s.title||s.artist)}　${esc(s.venue)}</a></li>`).join('');
+
+// 星系：背景是流動的星塵，每一場演出是一顆比較亮的星，依日期由內往外排在旋臂上
+const cv=document.getElementById('sky'),g=cv.getContext('2d'),tip=document.getElementById('tip');
+let W=0,H=0,D=1;
+const at=parseFloat(new URLSearchParams(location.search).get('t'));  // ?t=秒數：停在某個時間點，截圖用
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches||at>=0;
+const fit=()=>{D=Math.min(1.5,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;if(still)requestAnimationFrame(frame)};
+let seed=20261223;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+const COLORS=['120,150,255','90,120,240','170,120,255','225,150,255','150,200,255','255,255,255'];
+const ARMS=3,N=innerWidth<700?650:1400;
+const dust=Array.from({length:N},(_,i)=>{
+  const arm=i%ARMS,t=Math.pow(rnd(),.7),r=.12+t*1.25;
+  return {a:arm*(Math.PI*2/ARMS)+t*4.2+(rnd()-.5)*(.9-t*.35),r,y:(rnd()-.5)*.22*(1.3-t),
+    s:rnd()<.06?7+rnd()*13:1.6+rnd()*3.4,c:COLORS[(rnd()*COLORS.length)|0],spin:rnd()*6.3,w:.5+rnd()*1.2,
+    ox:(rnd()-.5)*5,oy:(rnd()-.5)*5,d:rnd()*.6};
+});
+const stars=shows.map((s,i)=>{const t=n>1?i/(n-1):0,k=.04+.27*t;
+  return {s,a:(i%ARMS)*(Math.PI*2/ARMS)+k*4.2,r:.12+k*1.25,c:`hsl(${hue(s.artist)} 95% 78%)`,born:1.8+Math.min(.14,3/Math.max(n,1))*i,x:0,y:0,rad:0}});
+let mx=0,my=0,tx=0,ty=0,hover=-1,focus=-1,pinned=-1;
+const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+function frame(ms){
+  const t=at>=0?at:still?99:ms/1000;
+  mx+=(tx-mx)*.04;my+=(ty-my)*.04;
+  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
+  const small=W<700,cx=W*(small?.52:.68),cy=H*(small?.3:.5),R=small?Math.min(W,H)*.95:Math.max(W,H)*.52;   // 手機：星系縮小、置中在上半部
+  const tilt=1.02+my*.25,ct=Math.cos(tilt),st=Math.sin(tilt),roll=-.42+mx*.25,cr=Math.cos(roll),sr=Math.sin(roll);
+  const place=(a,r,y)=>{
+    const ang=a+t*.045/(.35+r*.6),x=Math.cos(ang)*r,z=Math.sin(ang)*r;   // 內圈轉得快、外圈慢
+    const y2=y*ct-z*st,z2=y*st+z*ct,x3=x*cr-y2*sr,y3=x*sr+y2*cr,k=1.9/(1.9+z2);
+    return [cx+x3*R*k,cy+y3*R*k,k];
+  };
+  g.globalCompositeOperation='lighter';
+  for(const p of dust){
+    const [fx,fy,k]=place(p.a,p.r,p.y+Math.sin(t*p.w+p.spin)*.012),e=ease((t-p.d)/2.6);   // 開場從四周聚攏
+    const x=fx+p.ox*R*(1-e),y=fy+p.oy*R*(1-e),s=p.s*k*k*(W<700?.8:1.1);
+    if(x<-40||x>W+40||y<-40||y>H+40)continue;
+    const al=Math.min(1,(.45+.55*(.55+.45*Math.sin(t*p.w*1.7+p.spin)))*e*Math.min(1,k*1.1));
+    if(s<=3){g.fillStyle=`rgba(${p.c},${al})`;g.fillRect(x-s/2,y-s*.38,s,s*.76);continue}   // 小的不轉，省事
+    const ang=p.spin+t*p.w*.35,c=Math.cos(ang)*D,sn=Math.sin(ang)*D;
+    g.setTransform(c,sn,-sn,c,x*D,y*D);
+    g.fillStyle=`rgba(${p.c},${al*.2})`;g.fillRect(-s*1.4,-s*1.4,s*2.8,s*2.8);
+    g.fillStyle=`rgba(${p.c},${al})`;g.fillRect(-s/2,-s*.38,s,s*.76);
+    g.setTransform(D,0,0,D,0,0);
+  }
+  // 每一場是一顆星，依日期一顆一顆亮起來
+  const lit=Math.max(hover,focus,pinned)>=0?[hover,focus,pinned].find(i=>i>=0):-1;
+  stars.forEach((o,i)=>{
+    const [x,y,k]=place(o.a,o.r,0),e=ease((t-o.born)/.9);o.x=x;o.y=y;o.on=e>0;
+    if(!e)return;
+    const big=i===lit,rad=(big?9:5.5)*k*(1+.1*Math.sin(t*1.6+o.a))+(1-e)*10;o.rad=rad;
+    const halo=g.createRadialGradient(x,y,0,x,y,rad*(big?7:5));
+    halo.addColorStop(0,`rgba(244,229,138,${(big?.7:.5)*e})`);halo.addColorStop(1,'rgba(244,229,138,0)');
+    g.fillStyle=halo;g.beginPath();g.arc(x,y,rad*(big?7:5),0,6.3);g.fill();
+    g.globalCompositeOperation='source-over';
+    g.fillStyle=o.c;g.globalAlpha=e;g.beginPath();g.arc(x,y,rad,0,6.3);g.fill();g.globalAlpha=1;
+    if(big){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,rad+6,0,6.3);g.stroke()}
+    g.globalCompositeOperation='lighter';
+  });
+  g.globalCompositeOperation='source-over';
+  // 只標兩顆：最早的和最近的
+  if(n&&t>stars[n-1].born+.6){
+    g.font='500 13px "Noto Sans TC",sans-serif';g.textBaseline='middle';g.fillStyle='rgba(255,255,255,.85)';
+    const tag=(o,txt)=>{const w=g.measureText(txt).width,left=o.x+14+w>W-8;g.textAlign=left?'right':'left';g.fillText(txt,o.x+(left?-14:14),o.y)};   // 靠右邊放不下就改放左邊
+    tag(stars[0],'第一場　'+shows[0].date.slice(0,4));
+    if(n>1)tag(stars[n-1],'最近一場　'+shows[n-1].date.slice(0,4));
+  }
+  if(lit>=0)moveTip(lit);
+  if(!still&&!document.hidden)requestAnimationFrame(frame);
+}
+function showTip(i){
+  if(i<0){tip.classList.remove('on');return}
+  const s=shows[i];tip.href=link(s);
+  tip.innerHTML=`<b>${esc(s.title||s.artist)}</b><span>${esc(when(s))}　${esc(s.title?s.artist:s.venue)}</span>`;
+  tip.classList.add('on');moveTip(i);
+}
+function moveTip(i){const o=stars[i],w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.transform=`translate(${Math.round(Math.min(W-w-12,Math.max(12,o.x+16)))}px,${Math.round(Math.min(H-h-12,Math.max(12,o.y-h-14)))}px)`}
+const near=(x,y)=>{let best=-1,bd=26;stars.forEach((o,i)=>{if(!o.on)return;const d=Math.hypot(o.x-x,o.y-y);if(d<bd){bd=d;best=i}});return best};
+addEventListener('pointermove',e=>{
+  tx=e.clientX/W-.5;ty=e.clientY/H-.5;
+  if(e.pointerType==='touch')return;
+  const i=e.target===cv?near(e.clientX,e.clientY):-1;
+  if(i!==hover){hover=i;cv.classList.toggle('hit',i>=0);showTip(i>=0?i:pinned);if(still)requestAnimationFrame(frame)}
+});
+cv.addEventListener('click',e=>{
+  const i=near(e.clientX,e.clientY);
+  if(i<0){pinned=-1;showTip(-1)}
+  else if(e.pointerType==='touch'&&pinned!==i){pinned=i;showTip(i)}   // 觸控：點第一下先看是哪一場，再點說明牌進去
+  else location.href=link(shows[i]);
+  if(still)requestAnimationFrame(frame);
+});
+document.getElementById('list').addEventListener('focusin',e=>{const i=+e.target.dataset.i;if(i>=0){focus=i;showTip(i);if(still)requestAnimationFrame(frame)}});
+document.getElementById('list').addEventListener('focusout',()=>{focus=-1;showTip(hover>=0?hover:pinned)});
+addEventListener('resize',fit);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!still)requestAnimationFrame(frame)});
+fit();if(!still)requestAnimationFrame(frame);
+</script>
+</body>
+</html>

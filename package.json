@@ -1,0 +1,22 @@
+{
+  "name": "live-memoir",
+  "private": true,
+  "packageManager": "pnpm@10.24.0",
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "sharp"]
+  },
+  "scripts": {
+    "dev": "dotenv -e .env -- pnpm --filter @live-memoir/web dev",
+    "build": "dotenv -e .env -- pnpm -r build",
+    "start:web": "dotenv -e .env -- pnpm --filter @live-memoir/web start",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "dotenv -e .env -- pnpm --filter @live-memoir/db generate",
+    "db:migrate": "dotenv -e .env -- pnpm --filter @live-memoir/db migrate",
+    "db:studio": "dotenv -e .env -- pnpm --filter @live-memoir/db studio",
+    "user:password": "dotenv -e .env -- pnpm --filter @live-memoir/db user:password"
+  },
+  "devDependencies": {
+    "dotenv-cli": "^11.0.0"
+  }
+}

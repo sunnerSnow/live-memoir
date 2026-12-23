@@ -1,0 +1,60 @@
+# live-memoir — AI Agent 工作規範
+
+現場回憶錄:記錄去過與想去的演唱會,畫成票根牆、月份、統計、倒數。自己和朋友用。
+
+## 架構地圖
+
+```
+apps/web         Next.js 15(App Router)。頁面是 Server Component,狀態放在網址上;
+                 lib/shows.ts 是唯一碰 shows 表的地方
+packages/core    業務邏輯(純函式,禁止 import 任何 IO 或 node: 模組,會被瀏覽器端 bundle)
+packages/db      Drizzle schema + migrations + 建帳號指令
+packages/auth    密碼雜湊(scrypt;只有 node 端會用,不可被 core 依賴)
+packages/config  zod 環境變數驗證(parseEnv)
+prototype/       單頁 HTML 原型,只當設計參考
+```
+
+依賴方向:apps → core / db / auth / config,db → core / auth。**core 不依賴任何東西**;
+db 與 core 共用的 enum(票券狀態)手動同步。
+
+## 鐵律
+
+1. **每一筆場次都屬於一個使用者。** 讀、改、刪 `shows` 一律經 `apps/web/lib/shows.ts`,
+   而且一律帶 `user_id` 條件;頁面、server action、route handler 各自呼叫 `requireUser()`,
+   不能只靠外層 layout 擋。網址或表單帶來的 id 是使用者輸入
+2. 業務邏輯只寫在 `packages/core`;任何進資料庫的場次(表單、匯入)都先過 `parseShowInput`
+3. 登入失敗訊息不得分辨帳號是否存在;登入次數限制不得移除;密碼一律經 `packages/auth`
+   雜湊後才進 DB,`password_hash` 為 NULL 的帳號不得登入(ADR-0002)
+4. 密鑰(SESSION_SECRET、之後的 AI 金鑰)只從環境變數讀,不得寫死、不得出現在 log、不得送到瀏覽器
+5. 演出日期是 `YYYY-MM-DD` 字串,不轉成 Date;「今天」用 `todayIn(APP_TIME_ZONE)`
+6. 已套用的 migration 不可修改
+7. `packages/core/src/ticket.ts` 的 `hash` 不可改:改了所有既有票根的顏色與圖樣都會變
+
+## React
+
+遵守 react-effect-guard:預設不用 useEffect。目前唯一的 Effect 是 `Sky.tsx` 的背景星塵
+(同步 canvas 繪圖迴圈與視窗狀態,有 cleanup)。篩選與檢視方式放在網址上,由伺服器重畫;
+表單不受控,用 `useActionState`。
+
+## 介面文字
+
+繁體中文,標點用全形(，。：？（）)。錯誤訊息要說怎麼改,不道歉。
+
+## 常用指令
+
+```bash
+pnpm dev            # Next.js dev server(連 docker compose 的資料庫,port 5434)
+pnpm typecheck      # 全 workspace 型別檢查
+pnpm test           # 全 workspace 測試(vitest)
+pnpm build          # production build
+pnpm db:generate    # schema 變更 → 產生 migration(產出的 SQL 要人工看過)
+pnpm db:migrate     # 套用 migrations
+pnpm user:password --email x@example.com [--name 名字]   # 建帳號或重設密碼
+```
+
+## 完成定義(DoD)
+
+- `pnpm typecheck`、`pnpm test`、`pnpm build` 全過
+- `packages/core` 新增的公開函式有單元測試
+- 動到畫面:手機寬度(390px)看過,沒有橫向捲動,可點的東西至少 44px 高
+- 做了新的架構判斷 → 寫進 `docs/adr/`;功能不在 `docs/roadmap.md` 當前階段內 → 先問使用者

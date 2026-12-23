@@ -1,0 +1,23 @@
+# 本機開發用的資料庫。網頁用 `pnpm dev` 在宿主上跑。
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: live-memoir-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: live_memoir
+    ports:
+      # 只綁本機;5434 避開 booking-crm(5432)與其他專案(5433)
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d live_memoir"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

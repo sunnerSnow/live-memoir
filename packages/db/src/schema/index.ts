@@ -1,0 +1,74 @@
+import { sql } from "drizzle-orm";
+import { check, date, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** 小寫、去空白後的 email */
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  /**
+   * scrypt 雜湊(格式見 packages/auth)。NULL 的帳號不能登入,不是無密碼後門(ADR-0002)。
+   * 用 `pnpm user:password` 設定。
+   */
+  passwordHash: text("password_hash"),
+  passwordUpdatedAt: timestamp("password_updated_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * 一場演出。每一列屬於一個使用者,所有查詢與修改都必須帶 `user_id` 條件(鐵律 1)。
+ *
+ * 日期用 `date` 並以字串讀寫:演出日期是「那個地方的那一天」,不帶時區。
+ * `status` 的值與 packages/core 的 TICKET_STATUSES 手動保持同步(db 與 core 互不依賴)。
+ */
+export const shows = pgTable(
+  "shows",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    /** 至少一組;第一組決定票根的顏色與圖樣 */
+    artists: jsonb("artists").$type<string[]>().notNull(),
+    title: text("title").notNull().default(""),
+    venue: text("venue").notNull().default(""),
+    city: text("city").notNull().default(""),
+    seat: text("seat").notNull().default(""),
+    note: text("note").notNull().default(""),
+    /** HH:MM;沒填是空字串 */
+    doorTime: text("door_time").notNull().default(""),
+    startTime: text("start_time").notNull().default(""),
+    /** 整數,不記幣別 */
+    price: integer("price"),
+    setlist: text("setlist").notNull().default(""),
+    merch: text("merch").notNull().default(""),
+    status: text("status", { enum: ["wish", "lottery", "bought"] }),
+    saleDate: date("sale_date", { mode: "string" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("shows_user_date_idx").on(t.userId, t.date),
+    check("shows_artists_nonempty", sql`jsonb_typeof(${t.artists}) = 'array' AND jsonb_array_length(${t.artists}) > 0`),
+    check("shows_price_nonnegative", sql`${t.price} IS NULL OR ${t.price} >= 0`),
+  ],
+);
+
+/**
+ * 登入嘗試(次數限制用)。存資料庫而不是記憶體:serverless 的每個實例各有各的記憶體。
+ * 不論帳號存不存在都記錄,所以 `email` 不是外鍵 —— 這張表不能用來判斷哪些 email 有帳號。
+ */
+export const loginAttempts = pgTable(
+  "login_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    ip: text("ip"),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("login_attempts_email_idx").on(t.email, t.attemptedAt),
+    index("login_attempts_ip_idx").on(t.ip, t.attemptedAt),
+  ],
+);
