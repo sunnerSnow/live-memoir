@@ -59,25 +59,32 @@ export function showIdentity(show: ShowIdentity): string {
   return JSON.stringify([show.date, show.artists, show.title, show.startTime]);
 }
 
-export type ImportPlan = { fresh: ShowInput[]; duplicates: number };
+/** duplicates:回憶錄裡已經有的;repeated:檔案裡自己重複出現的(只匯入第一筆) */
+export type ImportPlan = { fresh: ShowInput[]; duplicates: number; repeated: number };
 
 /**
  * 決定匯入檔裡哪些場次要寫進去:已經在回憶錄裡的、以及檔案裡自己重複的都跳過,
  * 所以同一份檔案匯兩次不會變成兩倍。
  */
 export function planImport(existing: readonly ShowIdentity[], incoming: readonly ShowInput[]): ImportPlan {
-  const seen = new Set(existing.map(showIdentity));
+  const already = new Set(existing.map(showIdentity));
+  const inFile = new Set<string>();
   const fresh: ShowInput[] = [];
+  let duplicates = 0;
+  let repeated = 0;
   for (const show of incoming) {
     const id = showIdentity(show);
-    if (seen.has(id)) continue;
-    seen.add(id);
-    fresh.push(show);
+    if (already.has(id)) duplicates += 1;
+    else if (inFile.has(id)) repeated += 1;
+    else {
+      inFile.add(id);
+      fresh.push(show);
+    }
   }
-  return { fresh, duplicates: incoming.length - fresh.length };
+  return { fresh, duplicates, repeated };
 }
 
-export type ImportCounts = { imported: number; duplicates: number; invalid: number; overLimit: number };
+export type ImportCounts = { imported: number; duplicates: number; repeated: number; invalid: number; overLimit: number };
 
 /**
  * 匯入結果給使用者看的一段話。**沒匯入的每一種原因都要講出來** ——
@@ -89,6 +96,7 @@ export function importSummary(c: ImportCounts): string {
   else if (c.duplicates > 0) parts.push("沒有新的場次可以匯入。");
   else parts.push("檔案裡沒有可以匯入的場次。");
   if (c.duplicates > 0) parts.push(`${c.duplicates} 場已經在回憶錄裡，略過。`);
+  if (c.repeated > 0) parts.push(`${c.repeated} 場在檔案裡重複出現，只算一次。`);
   if (c.invalid > 0) parts.push(`${c.invalid} 場的格式不符，沒有匯入。`);
   if (c.overLimit > 0) parts.push(`一次最多匯入 ${BACKUP_MAX_SHOWS} 場，還有 ${c.overLimit} 場沒有讀到，請把檔案分開再匯入。`);
   return parts.join("");

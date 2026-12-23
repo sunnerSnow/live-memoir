@@ -29,9 +29,10 @@ export default async function MemoirPage({ searchParams }: { searchParams: Searc
   // 網址上的數字是使用者可改的:只收小的非負整數,其他一律當 0
   const num = (key: string) => (/^\d{1,5}$/.test(one(key)) ? Number(one(key)) : 0);
   const imported = num("imported") > 0
-    ? importSummary({ imported: num("imported"), duplicates: num("dup"), invalid: num("invalid"), overLimit: num("over") })
+    ? importSummary({ imported: num("imported"), duplicates: num("dup"), repeated: num("rep"), invalid: num("invalid"), overLimit: num("over") })
     : "";
-  const notice = NOTICES[one("done")] ?? imported;
+  // hasOwn:網址上的字串不能查到物件原型上的東西(?done=constructor)
+  const notice = Object.hasOwn(NOTICES, one("done")) ? NOTICES[one("done")] : imported;
 
   const all = await listShows(user.id);
   const today = todayIn(APP_TIME_ZONE);

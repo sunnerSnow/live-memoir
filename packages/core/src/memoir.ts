@@ -67,11 +67,12 @@ export function filterOptions(shows: readonly Pick<Show, "date" | "artists" | "c
 /**
  * 歌單文字 → 歌名;去掉開頭的編號(「1. 」「2、」「3)」)。
  * 數字後面要有標點才算編號:「7 Years」「3.14」這種數字開頭的歌名不能被吃掉。
+ * 只有句點後面不准接數字(那是小數點);「1、22歲」「2)1999」的頓號與括號一定是編號。
  */
 export function songsOf(setlist: string): string[] {
   return setlist
     .split("\n")
-    .map((line) => line.replace(/^\s*\d{1,3}[.、)）](?!\d)\s*/, "").trim())
+    .map((line) => line.replace(/^\s*\d{1,3}(?:\.(?!\d)|[、)）])\s*/, "").trim())
     .filter(Boolean);
 }
 

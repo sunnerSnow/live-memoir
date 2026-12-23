@@ -88,7 +88,7 @@ export function Stats({ shows }: { shows: readonly Show[] }) {
     <>
       <div className="stats">
         {tiles.map(([value, label], i) => (
-          <div key={label} className="stat pop" style={{ ...artistColors(label), ...stagger(i) }}><b>{value}</b><span>{label}</span></div>
+          <div key={label} className={label === "票價加周邊" ? "stat wide pop" : "stat pop"} style={{ ...artistColors(label), ...stagger(i) }}><b>{value}</b><span>{label}</span></div>
         ))}
       </div>
       <section className="block">

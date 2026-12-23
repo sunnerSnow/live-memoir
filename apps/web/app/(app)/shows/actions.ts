@@ -62,10 +62,10 @@ export async function importBackup(json: string): Promise<{ error: string } | vo
     return { error: "這個檔案讀不懂。" };
   }
   const { shows: incoming, invalid, overLimit } = readBackup(data);
-  const { fresh, duplicates } = planImport(await listShows(user.id), incoming);
-  if (fresh.length === 0) return { error: importSummary({ imported: 0, duplicates, invalid, overLimit }) };
+  const { fresh, duplicates, repeated } = planImport(await listShows(user.id), incoming);
+  if (fresh.length === 0) return { error: importSummary({ imported: 0, duplicates, repeated, invalid, overLimit }) };
 
   await createShows(user.id, fresh);
   revalidatePath("/", "layout");
-  redirect(`/?imported=${fresh.length}&dup=${duplicates}&invalid=${invalid}&over=${overLimit}`);
+  redirect(`/?imported=${fresh.length}&dup=${duplicates}&rep=${repeated}&invalid=${invalid}&over=${overLimit}`);
 }

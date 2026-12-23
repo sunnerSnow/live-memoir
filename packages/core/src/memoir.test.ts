@@ -52,6 +52,9 @@ describe("歌單與周邊", () => {
   it("數字開頭的歌名不會被當成編號", () => {
     expect(songsOf("7 Years\n3.14\n1. 7 Years\n1989")).toEqual(["7 Years", "3.14", "7 Years", "1989"]);
   });
+  it("編號後面直接接數字開頭的歌名", () => {
+    expect(songsOf("1、22歲\n2)1999\n3）7 Years")).toEqual(["22歲", "1999", "7 Years"]);
+  });
   it("一長串空白不會卡住", () => {
     const started = Date.now();
     expect(merchOf(`a${" ".repeat(7900)}b`)).toEqual([{ name: `a${" ".repeat(7900)}b`, price: 0 }]);

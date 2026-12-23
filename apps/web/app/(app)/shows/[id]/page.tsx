@@ -16,7 +16,8 @@ export default async function ShowPage({ params, searchParams }: Props) {
   const show = await getShow(user.id, id);
   if (!show) notFound();
 
-  const notice = typeof sp.done === "string" ? NOTICES[sp.done] : undefined;
+  // hasOwn:網址上的字串不能查到物件原型上的東西(?done=constructor)
+  const notice = typeof sp.done === "string" && Object.hasOwn(NOTICES, sp.done) ? NOTICES[sp.done] : undefined;
   const artist = show.artists[0] ?? "";
   const rows = ([
     ["日期", dotted(show.date)], ["演出", show.title], ["場館", show.venue], ["城市", show.city], ["座位", show.seat],

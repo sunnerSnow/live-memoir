@@ -57,19 +57,25 @@ describe("匯入去重", () => {
   it("已經有的、檔案裡自己重複的都跳過並計數", () => {
     const plan = planImport([show()], [show(), show({ title: "退潮" }), show({ title: "退潮" })]);
     expect(plan.fresh.map((s) => s.title)).toEqual(["退潮"]);
-    expect(plan.duplicates).toBe(2);
+    expect(plan).toMatchObject({ duplicates: 1, repeated: 1 });
+  });
+
+  it("空的回憶錄匯入有重複列的檔案,不說成「已經在回憶錄裡」", () => {
+    const plan = planImport([], [show(), show()]);
+    expect(plan).toMatchObject({ duplicates: 0, repeated: 1 });
+    expect(importSummary({ imported: 1, duplicates: 0, repeated: 1, invalid: 0, overLimit: 0 })).toBe("已匯入 1 場。1 場在檔案裡重複出現，只算一次。");
   });
 });
 
 describe("匯入結果的說明", () => {
   it("沒匯入的原因每一種都講", () => {
-    expect(importSummary({ imported: 47, duplicates: 0, invalid: 0, overLimit: 0 })).toBe("已匯入 47 場。");
-    expect(importSummary({ imported: 47, duplicates: 2, invalid: 3, overLimit: 5 })).toBe(
+    expect(importSummary({ imported: 47, duplicates: 0, repeated: 0, invalid: 0, overLimit: 0 })).toBe("已匯入 47 場。");
+    expect(importSummary({ imported: 47, duplicates: 2, repeated: 0, invalid: 3, overLimit: 5 })).toBe(
       "已匯入 47 場。2 場已經在回憶錄裡，略過。3 場的格式不符，沒有匯入。一次最多匯入 2000 場，還有 5 場沒有讀到，請把檔案分開再匯入。",
     );
   });
   it("一場都沒匯入時也要講格式不符的場數", () => {
-    expect(importSummary({ imported: 0, duplicates: 47, invalid: 3, overLimit: 0 })).toBe("沒有新的場次可以匯入。47 場已經在回憶錄裡，略過。3 場的格式不符，沒有匯入。");
-    expect(importSummary({ imported: 0, duplicates: 0, invalid: 3, overLimit: 0 })).toBe("檔案裡沒有可以匯入的場次。3 場的格式不符，沒有匯入。");
+    expect(importSummary({ imported: 0, duplicates: 47, repeated: 0, invalid: 3, overLimit: 0 })).toBe("沒有新的場次可以匯入。47 場已經在回憶錄裡，略過。3 場的格式不符，沒有匯入。");
+    expect(importSummary({ imported: 0, duplicates: 0, repeated: 0, invalid: 3, overLimit: 0 })).toBe("檔案裡沒有可以匯入的場次。3 場的格式不符，沒有匯入。");
   });
 });

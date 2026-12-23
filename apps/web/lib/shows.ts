@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { shows } from "@live-memoir/db";
 import type { Show, ShowInput } from "@live-memoir/core";
 import { getDb } from "./db";
@@ -17,9 +17,12 @@ const columns = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** 由舊到新;同一天的依建立順序。最後用 id 定序:批次匯入的列建立時間相同,沒有它順序會飄 */
+/**
+ * 由舊到新;同一天的先依開演時間(日場在夜場前),沒填時間的排在有填的後面,再依建立順序。
+ * 最後用 id 定序:批次匯入的列建立時間相同,沒有它順序會飄
+ */
 export async function listShows(userId: string): Promise<Show[]> {
-  return getDb().select(columns).from(shows).where(eq(shows.userId, userId)).orderBy(asc(shows.date), asc(shows.createdAt), asc(shows.id));
+  return getDb().select(columns).from(shows).where(eq(shows.userId, userId)).orderBy(asc(shows.date), sql`${shows.startTime} = ''`, asc(shows.startTime), asc(shows.createdAt), asc(shows.id));
 }
 
 export async function getShow(userId: string, id: string): Promise<Show | null> {

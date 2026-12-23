@@ -119,7 +119,7 @@ main:focus{outline:none}
 .cal .yh{font-family:var(--serif);font-weight:700;font-size:34px;line-height:1;margin:0}
 .cal .cell{min-height:64px;border-radius:var(--r-m);background:var(--tray);display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;padding:4px}
 .cal .cell.empty{background:transparent;border:1px dashed rgba(255,255,255,.18)}
-.bub{width:48px;height:48px;border-radius:50%;background:var(--a);color:#000;font-weight:900;font-size:19px;display:grid;place-items:center;text-decoration:none;
+.bub{flex:none;width:48px;height:48px;border-radius:50%;background:var(--a);color:#000;font-weight:900;font-size:19px;display:grid;place-items:center;text-decoration:none;
   transition:transform .2s cubic-bezier(.2,1.6,.4,1)}
 .cell.many .bub{width:32px;height:32px;font-size:14px}
 .bub:hover{transform:scale(1.2) rotate(8deg)}
@@ -127,8 +127,11 @@ main:focus{outline:none}
 /* 統計 */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
 .stat{background:var(--a);color:#000;border-radius:var(--r-m);padding:18px 18px 16px}
-.stat{container-type:inline-size}
-.stat b{display:block;font-family:var(--serif);font-weight:800;font-size:clamp(26px,min(5vw,22cqw),66px);line-height:1;overflow-wrap:anywhere}
+/* 花費的數字最長,佔兩欄;只放得下一欄的窄螢幕(360px 以下)改佔整排,不然會多長出一條隱含欄。數字不能從中間折斷 */
+.stat.wide{grid-column:span 2}
+@media (max-width:359px){.stat.wide{grid-column:1/-1}}
+.stat b{white-space:nowrap}
+.stat b{display:block;font-family:var(--serif);font-weight:800;font-size:clamp(40px,5vw,66px);line-height:1}
 .stat span{font-weight:700}
 .block{margin-top:36px}
 .block h2{font-family:var(--serif);letter-spacing:.04em;font-size:18px;font-weight:700;margin:0 0 10px}
@@ -206,6 +209,13 @@ textarea.field{resize:vertical}
   .seg{width:100%}
   .seg a{flex:1;min-height:44px;padding:6px 4px}
   .grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .plan{grid-template-columns:1fr;gap:6px}
+  .cd b{display:inline;font-size:44px;margin-right:6px}
+  .sheet{padding:14px}
+  .row .btn{flex:1 1 auto}
+}
+/* 月份表:十二欄的每一格要放得下 48px 的泡泡,視窗得有 900px 寬(實測);再窄就改成每年兩排六格 */
+@media (max-width:900px){
   .cal .heads{display:none}
   .cal .yr{display:block;margin-top:26px}
   .cal .yh{margin-bottom:8px}
@@ -215,10 +225,6 @@ textarea.field{resize:vertical}
   /* 手指點的:泡泡一律 44px,同月多場就往下排,格子長高,不縮小泡泡 */
   .bub,.cell.many .bub{width:44px;height:44px;font-size:17px}
   .cal .cell{gap:8px}
-  .plan{grid-template-columns:1fr;gap:6px}
-  .cd b{display:inline;font-size:44px;margin-right:6px}
-  .sheet{padding:14px}
-  .row .btn{flex:1 1 auto}
 }
 @media (prefers-reduced-motion:reduce){.pop{animation:none}.tk,.bub,.face,.btn{transition:none}}
 @media print{.top,.tray,.seg,.notice,.foot,.sky{display:none}body{background:#fff;color:#000}}

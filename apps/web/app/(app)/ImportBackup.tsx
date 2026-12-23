@@ -35,9 +35,10 @@ export function ImportBackup() {
       return rest;
     });
     const payload = JSON.stringify(slim);
-    // 伺服器端 action 的上限是 4MB(next.config.ts);用實際的位元組數判斷,留一點餘裕給傳輸格式
-    if (new Blob([payload]).size > 3_500_000) {
-      setMessage("這個備份檔的文字內容超過 3.5 MB，一次匯不進來。");
+    // 伺服器端 action 的上限是 4MB(next.config.ts)。實際送出的是「參數陣列再序列化一次」的內容,
+    // 引號與反斜線會再被跳脫而變大,所以量的是那個形狀的位元組數,不是 payload 本身
+    if (new Blob([JSON.stringify([payload])]).size > 3_800_000) {
+      setMessage("這個備份檔太大了，一次匯不進來。請把裡面的場次分成兩個檔案再匯入。");
       return;
     }
     setMessage("");
@@ -49,7 +50,8 @@ export function ImportBackup() {
       } catch (err) {
         // 轉址在 Next 裡是用丟例外實作的,要原樣往上丟
         unstable_rethrow(err);
-        setMessage("匯入沒有成功，回憶錄沒有變動。請再試一次。");
+        // 也可能是伺服器已經寫入、回應在路上斷了,所以不能說「沒有變動」
+        setMessage("不確定有沒有匯入成功。請重新整理頁面確認；再匯入一次也不會重複。");
       }
     });
   };
