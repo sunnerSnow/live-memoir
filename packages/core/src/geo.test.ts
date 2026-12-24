@@ -58,15 +58,15 @@ describe("地圖的計畫", () => {
   });
   it("同一個城市的不同寫法合成一顆光點,篩選和選單也一樣", () => {
     const mixed = [
-      { date: "2019-03-16", city: "台北", artists: ["a"] },
-      { date: "2020-01-01", city: "臺北市", artists: ["b"] },
-      { date: "2021-01-01", city: "Taipei", artists: ["c"] },
-      { date: "2022-01-01", city: "東京", artists: ["d"] },
+      { date: "2019-03-16", city: "台北", country: "", artists: ["a"] },
+      { date: "2020-01-01", city: "臺北市", country: "", artists: ["b"] },
+      { date: "2021-01-01", city: "Taipei", country: "", artists: ["c"] },
+      { date: "2022-01-01", city: "東京", country: "", artists: ["d"] },
     ];
     const plan = mapPlan(mixed);
     expect(plan.cities.map((c) => [c.name, c.count])).toEqual([["台北", 3], ["東京", 1]]);
     expect(plan.steps.map((s) => s.city)).toEqual(["台北", "台北", "台北", "東京"]);
-    expect(applyFilters(mixed, { year: "", artist: "", city: "台北" })).toHaveLength(3);
+    expect(applyFilters(mixed, { year: "", artist: "", city: "台北", country: "" })).toHaveLength(3);
     expect(filterOptions(mixed).cities).toEqual([["台北", 3], ["東京", 1]]);
   });
   it("沒有場次", () => {

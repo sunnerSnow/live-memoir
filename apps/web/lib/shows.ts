@@ -10,7 +10,7 @@ import { getDb } from "./db";
  */
 
 const columns = {
-  id: shows.id, date: shows.date, artists: shows.artists, title: shows.title, venue: shows.venue, city: shows.city,
+  id: shows.id, date: shows.date, artists: shows.artists, title: shows.title, venue: shows.venue, city: shows.city, country: shows.country,
   seat: shows.seat, note: shows.note, doorTime: shows.doorTime, startTime: shows.startTime, price: shows.price,
   setlist: shows.setlist, merch: shows.merch, status: shows.status, saleDate: shows.saleDate, photoKey: shows.photoKey,
 };

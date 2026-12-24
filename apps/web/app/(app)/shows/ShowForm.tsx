@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState, type ChangeEvent } from "react";
-import { TICKET_STATUSES, TICKET_STATUS_LABEL, type ShowField } from "@live-memoir/core";
+import { startTransition, useActionState, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
+import { TICKET_STATUSES, TICKET_STATUS_LABEL, mergeScan, type Places, type ShowField } from "@live-memoir/core";
 import type { ShowFormState } from "./actions";
+import { PlaceFields } from "./PlaceFields";
 import { scanTicket } from "./scan";
 import { shrink } from "./shrink";
 
@@ -12,6 +13,8 @@ type Props = {
   action: (prev: ShowFormState, formData: FormData) => Promise<ShowFormState>;
   /** 編輯時的現有值;鍵名與表單欄位相同 */
   initial: Record<string, string>;
+  /** 這個使用者的常用場地:國家 → 城市 → 場館選單的選項 */
+  places: Places;
   cancelHref: string;
   suggestions: { artists: string[]; venues: string[]; cities: string[] };
   /** 票根照片:`enabled` 是伺服器有沒有設定儲存空間,`current` 是編輯時現有照片的網址 */
@@ -26,15 +29,18 @@ type Filled = { values: Record<string, string>; after: ShowFormState; rev: numbe
 
 const empty: ShowFormState = {};
 
+/** useSyncExternalStore 用的空訂閱:「是不是已經在瀏覽器上接手」不會再變,沒有東西要訂閱 */
+const noSubscription = () => () => {};
+
 /**
  * 新增/編輯一場的表單。欄位不受控:值由瀏覽器管,送出後由 server action 驗證;
- * 驗證沒過時 action 把填過的值帶回來當 defaultValue,所以欄位本身不用 state 也不會被清空。
+ * 驗證沒過時表單不重設,填過的值留在畫面上(action 也會把值帶回來,重新掛載欄位時當 defaultValue)。
  *
  * 照片與「拍票券」是使用者按了才發生的事,都寫在事件處理裡,沒有 Effect:
  * 選的照片先在瀏覽器縮小,留在 state 裡,送出時才塞進表單資料;
  * 辨識回來的值和已經填的合併後當成新的 defaultValue,換 key 讓欄位重新掛載。
  */
-export function ShowForm({ title, action, initial, cancelHref, suggestions, photo, canScan }: Props) {
+export function ShowForm({ title, action, initial, cancelHref, suggestions, places, photo, canScan }: Props) {
   const [state, formAction, pending] = useActionState(action, empty);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [removed, setRemoved] = useState(false);
@@ -52,11 +58,20 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
   const value = (name: string) => scanned?.[name] ?? state.values?.[name] ?? initial[name] ?? "";
   const shownPhoto = picked?.preview ?? (removed ? null : photo.current);
 
-  const submit = (data: FormData) => {
+  // 用 onSubmit 自己送,不用 <form action>:後者在動作結束後會把整張表單重設回預設值,
+  // 驗證沒過時國家、城市、場館的選單會跳回一開始的選項(畫面和實際送出的值對不上)。
+  // 自己送就不會重設,使用者填的東西原封不動留在畫面上。
+  // 代價:頁面的程式還沒載好時 onSubmit 還沒接上,所以那之前「儲存」按不下去(ready),
+  // <form> 上的 method="post" 是再一層保險(萬一還是送出了,欄位不會用 GET 跑到網址上)
+  // 伺服器畫出來的 HTML 是 false,瀏覽器接手後是 true;不是 Effect,也沒有訂閱任何東西
+  const ready = useSyncExternalStore(noSubscription, () => true, () => false);
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
     // 有新選的就換上(原本那張有沒有按過拿掉都一樣);沒有新選的、又拿掉了原本那張,才是拿掉
     if (picked) data.set("photo", picked.blob, "photo.jpg");
     else if (removed) data.set("photoRemove", "1");
-    formAction(data);
+    startTransition(() => formAction(data));
   };
 
   // 剛選的那張還沒存:拿掉它就回到原本的樣子(編輯時是原本的照片)。再按一次才是拿掉原本那張
@@ -97,10 +112,11 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
         setScanMessage(result.message);
         return;
       }
-      // 已經填的留著,辨識讀到的蓋上去
+      // 已經填的留著,辨識讀到的蓋上去;國家跟著讀到的城市走(規則在 core 的 mergeScan)
       const current: Record<string, string> = {};
       if (form.current) for (const [key, v] of new FormData(form.current)) if (typeof v === "string") current[key] = v;
-      setFilled((prev) => ({ values: { ...current, ...result.values }, after: state, rev: (prev?.rev ?? 0) + 1 }));
+      const merged = mergeScan(current, result.values);
+      setFilled((prev) => ({ values: merged, after: state, rev: (prev?.rev ?? 0) + 1 }));
       // 票券照片順便當票根照片 —— 只在這一場還沒有照片的時候。已經有的(原本的,或剛剛自己選的)不去動它
       const usePhoto = photo.enabled && shownPhoto === null;
       if (usePhoto) {
@@ -125,7 +141,7 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
   );
 
   return (
-    <form className="sheet form" action={submit} ref={form}>
+    <form className="sheet form" method="post" onSubmit={submit} ref={form}>
       <h1>{title}</h1>
       {state.message ? <p className="notice" role="alert">{state.message}</p> : null}
 
@@ -154,14 +170,11 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
         <input className="field" name="title" placeholder="可以不填" defaultValue={value("title")} autoComplete="off" {...describe("title")} />
         <Err name="title" />
       </label>
-      <label>場館
-        <input className="field" name="venue" list="dl-venues" placeholder="可以不填" defaultValue={value("venue")} autoComplete="off" {...describe("venue")} />
-        <Err name="venue" />
-      </label>
-      <label>城市
-        <input className="field" name="city" list="dl-cities" placeholder="例如 台北、東京" defaultValue={value("city")} autoComplete="off" {...describe("city")} />
-        <Err name="city" />
-      </label>
+      <PlaceFields
+        initial={{ country: value("country"), city: value("city"), venue: value("venue") }}
+        errors={{ country: error("country"), city: error("city"), venue: error("venue") }}
+        places={places}
+      />
       <label>座位
         <input className="field" name="seat" placeholder="可以不填" defaultValue={value("seat")} autoComplete="off" {...describe("seat")} />
         <Err name="seat" />
@@ -199,8 +212,7 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
       <details className="more" open={has("status", "saleDate") || !!error("status") || !!error("saleDate")}>
         <summary>票券計畫（還沒去的場次）</summary>
         <label>票券狀態
-          {/* key:React 重設表單時不會依新的 defaultValue 更新 select 的選項,換 key 讓它重新掛載 */}
-          <select key={value("status")} className="field" name="status" defaultValue={value("status")} {...describe("status")}>
+          <select className="field" name="status" defaultValue={value("status")} {...describe("status")}>
             <option value="">不用填</option>
             {TICKET_STATUSES.map((s) => <option key={s} value={s}>{TICKET_STATUS_LABEL[s]}</option>)}
           </select>
@@ -234,7 +246,7 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
 
       <div className="row">
         <Link className="btn" href={cancelHref}>取消</Link>
-        <button className="btn solid" disabled={pending || scanning || shrinking}>{pending ? "儲存中…" : shrinking ? "照片處理中…" : "儲存"}</button>
+        <button className="btn solid" disabled={!ready || pending || scanning || shrinking}>{pending ? "儲存中…" : shrinking ? "照片處理中…" : "儲存"}</button>
       </div>
     </form>
   );

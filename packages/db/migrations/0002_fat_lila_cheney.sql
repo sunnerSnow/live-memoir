@@ -1,0 +1,1 @@
+ALTER TABLE "shows" ADD COLUMN "country" text DEFAULT '' NOT NULL;

@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { scanEnabled } from "@/lib/env";
 import { listShows } from "@/lib/shows";
+import { listPlaces } from "@/lib/places";
 import { photosEnabled } from "@/lib/storage";
 import { ShowForm } from "../ShowForm";
 import { saveShow } from "../actions";
@@ -12,7 +13,7 @@ export default async function NewShowPage() {
   const user = await requireUser();
   return (
     <main id="main" tabIndex={-1}>
-      <ShowForm title="新增一場" action={saveShow.bind(null, null)} initial={{}} cancelHref="/memoir" suggestions={suggestionsFrom(await listShows(user.id))}
+      <ShowForm title="新增一場" action={saveShow.bind(null, null)} initial={{ country: "TW" }} cancelHref="/memoir" suggestions={suggestionsFrom(await listShows(user.id))} places={await listPlaces(user.id)}
         photo={{ enabled: photosEnabled(), current: null }} canScan={scanEnabled()} />
     </main>
   );

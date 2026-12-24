@@ -341,3 +341,13 @@ textarea.field{resize:vertical}
 }
 @media (prefers-reduced-motion:reduce){.pop,.star i,.tag,.pin.flash{animation:none}.tk,.bub,.face,.btn,.pin,.star i{transition:none}}
 @media print{.top,.tray,.seg,.notice,.foot,.sky{display:none}body{background:#fff;color:#000}}
+
+/* 常用場地 */
+.place-country{margin-top:18px;padding-top:6px;border-top:1px solid var(--rule)}
+.place-city{margin:10px 0 14px;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:var(--r-m,14px)}
+.place-city h3{font-size:16px;font-weight:900;margin:0;overflow-wrap:anywhere;min-width:0}
+.place-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.place-line span{min-width:0;overflow-wrap:anywhere;font-size:15px}
+.place-venues{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.place-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px;align-items:center}
+.place-add .err{grid-column:1/-1;margin-top:0}

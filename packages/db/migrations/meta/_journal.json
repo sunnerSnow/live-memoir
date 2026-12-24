@@ -15,6 +15,20 @@
       "when": 1798083343560,
       "tag": "0001_volatile_captain_flint",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798091048104,
+      "tag": "0002_fat_lila_cheney",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798091988864,
+      "tag": "0003_noisy_deathstrike",
+      "breakpoints": true
     }
   ]
 }

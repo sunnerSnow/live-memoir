@@ -7,6 +7,7 @@ export function memoirHref(view: string, f: Partial<FilterValues>): string {
   if (f.year) q.set("year", f.year);
   if (f.artist) q.set("artist", f.artist);
   if (f.city) q.set("city", f.city);
+  if (f.country) q.set("country", f.country);
   const text = q.toString();
   return text ? `/memoir?${text}` : "/memoir";
 }

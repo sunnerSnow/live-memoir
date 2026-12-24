@@ -9,3 +9,4 @@ export * from "./geo";
 export * from "./sky";
 export * from "./photo";
 export * from "./scan";
+export * from "./places";

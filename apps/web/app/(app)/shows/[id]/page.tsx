@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TICKET_STATUS_LABEL, dotted, merchOf, photoPath, songsOf } from "@live-memoir/core";
+import { TICKET_STATUS_LABEL, countryLabel, dotted, merchOf, photoPath, showCountry, songsOf } from "@live-memoir/core";
 import { requireUser } from "@/lib/auth";
 import { getShow } from "@/lib/shows";
 import { Ticket } from "../../../_components/Ticket";
@@ -24,7 +24,7 @@ export default async function ShowPage({ params, searchParams }: Props) {
   const notice = typeof sp.done === "string" && Object.hasOwn(NOTICES, sp.done) ? NOTICES[sp.done] : undefined;
   const artist = show.artists[0] ?? "";
   const rows = ([
-    ["日期", dotted(show.date)], ["演出", show.title], ["場館", show.venue], ["城市", show.city], ["座位", show.seat],
+    ["日期", dotted(show.date)], ["演出", show.title], ["場館", show.venue], ["城市", show.city], ["國家", countryLabel(showCountry(show))], ["座位", show.seat],
     ["開場", show.doorTime], ["開演", show.startTime], ["票價", show.price === null ? "" : show.price.toLocaleString("en-US")],
     ["票券", show.status ? TICKET_STATUS_LABEL[show.status] : ""],
   ] as const).filter(([, v]) => v !== "");

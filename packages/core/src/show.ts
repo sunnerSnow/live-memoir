@@ -5,6 +5,8 @@
  * 換成 Date 之後會被伺服器與瀏覽器的時區各自解讀,差一天的錯很難查。
  */
 
+import { isCountryCode, settleCountry } from "./places";
+
 /** 票券計畫的狀態。值與 packages/db 的 schema 手動保持同步(db 與 core 互不依賴)。 */
 export const TICKET_STATUSES = ["wish", "lottery", "bought"] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
@@ -22,6 +24,8 @@ export type ShowInput = {
   title: string;
   venue: string;
   city: string;
+  /** 國家代碼(TW / JP / KR);其他國家或沒填是空字串。顯示與篩選用 places.ts 的 `showCountry`(沒記會從城市推算) */
+  country: string;
   seat: string;
   note: string;
   /** HH:MM,沒填是空字串 */
@@ -80,7 +84,7 @@ function text(raw: unknown): string {
  * 驗證表單(或匯入檔的一列)。錯誤訊息直接給使用者看。
  *
  * 鍵名對應表單欄位:date / artists(字串或陣列)/ title / venue / city / seat / note /
- * doorTime / startTime / price / setlist / merch / status / saleDate。
+ * doorTime / startTime / price / setlist / merch / status / saleDate / country。
  */
 export function parseShowInput(raw: Record<string, unknown>): ShowParse {
   const errors: Partial<Record<ShowField, string>> = {};
@@ -104,6 +108,11 @@ export function parseShowInput(raw: Record<string, unknown>): ShowParse {
   const venue = short("venue", "場館");
   const city = short("city", "城市");
   const seat = short("seat", "座位");
+
+  // 沒有這個鍵(舊的備份檔)或空字串都算「沒填」。存進去的值會和城市對齊(見 settleCountry)
+  const countryText = text(raw.country);
+  if (countryText !== "" && !isCountryCode(countryText)) errors.country = "國家不正確，請重新選一次";
+  const country = settleCountry(countryText, city);
 
   const note = text(raw.note);
   if (note.length > LIMITS.note) errors.note = `心得最多 ${LIMITS.note} 個字`;
@@ -149,6 +158,6 @@ export function parseShowInput(raw: Record<string, unknown>): ShowParse {
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return {
     ok: true,
-    value: { date, artists, title, venue, city, seat, note, doorTime, startTime, price, setlist, merch, status, saleDate },
+    value: { date, artists, title, venue, city, country, seat, note, doorTime, startTime, price, setlist, merch, status, saleDate },
   };
 }

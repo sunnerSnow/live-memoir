@@ -5,9 +5,10 @@
 ## 架構地圖
 
 ```
-apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場、`/account` 改密碼。
+apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場、`/places` 常用場地、`/account` 改密碼。
                  頁面是 Server Component,狀態放在網址上;
-                 lib/shows.ts 是唯一碰 shows 表的地方;lib/storage.ts 是唯一碰照片儲存空間的地方
+                 lib/shows.ts 是唯一碰 shows 表的地方;lib/places.ts 是唯一碰 places 表的地方;
+                 lib/storage.ts 是唯一碰照片儲存空間的地方
 packages/core    業務邏輯(純函式,禁止 import 任何 IO 或 node: 模組,會被瀏覽器端 bundle)
 packages/db      Drizzle schema + migrations + 建帳號指令
 packages/auth    密碼雜湊(scrypt;只有 node 端會用,不可被 core 依賴)
@@ -21,7 +22,7 @@ db 與 core 共用的 enum(票券狀態)手動同步。
 ## 鐵律
 
 1. **每一筆場次都屬於一個使用者。** 讀、改、刪 `shows` 一律經 `apps/web/lib/shows.ts`,
-   而且一律帶 `user_id` 條件;頁面、server action、route handler 各自呼叫 `requireUser()`,
+   而且一律帶 `user_id` 條件(常用場地的 `places` 表也一樣,經 `apps/web/lib/places.ts`);頁面、server action、route handler 各自呼叫 `requireUser()`,
    不能只靠外層 layout 擋。網址或表單帶來的 id 是使用者輸入。
    唯一的例外是照片路由:它用 `getCurrentUser()`,沒登入回 404 而不是轉去登入頁(給 `<img>` 用的網址轉址沒有意義)
 2. 業務邏輯只寫在 `packages/core`;任何進資料庫的場次(表單、匯入)都先過 `parseShowInput`
@@ -41,7 +42,11 @@ db 與 core 共用的 enum(票券狀態)手動同步。
 `Sky.tsx`(回憶錄的背景星塵)與 `(home)/GalaxyDust.tsx`(首頁的星系)同步 canvas 繪圖迴圈與視窗狀態;
 `memoir/MapView.tsx` 同步 Leaflet、點亮用的計時器與海岸線的下載。
 首頁的星星是 `<button>`,位置由伺服器用 core 的 `starLayout` 算好,不靠 Effect。星星太密時可以放大(級數是 core 的 `starZoomLevels`):放大後是瀏覽器原生的捲動視窗,捲動寫在事件處理裡,也不靠 Effect。篩選與檢視方式放在網址上,由伺服器重畫;
-表單不受控,用 `useActionState`;選照片、拍票券都寫在事件處理裡(辨識填入後用 key 重新掛載欄位),沒有 Effect。
+表單不受控,用 `useActionState`,由 `onSubmit` 自己送(不用 `<form action>`:它在動作結束後會重設表單,
+驗證沒過時選單會跳回預設值);選照片、拍票券都寫在事件處理裡(辨識填入後用 key 重新掛載欄位),沒有 Effect。
+國家 → 城市 → 場館的下拉選單(`shows/PlaceFields.tsx`)三層互相牽動,是表單裡唯一有 state 的欄位;
+狀態怎麼轉換是 core `places.ts` 的純函式(`placeStart`、`placeWithCountry`、`placeWithCity`),元件只負責顯示。
+選單的選項是每個使用者自己在 `/places`(常用場地)增減的清單(ADR-0007),不是寫死的。
 
 ## 介面文字
 

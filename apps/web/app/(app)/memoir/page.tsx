@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { applyFilters, cityName, filterOptions, importSummary, mapPlan, splitByToday, todayIn, type Filters as FilterValues } from "@live-memoir/core";
+import { applyFilters, cityName, filterOptions, isCountryCode, importSummary, mapPlan, splitByToday, todayIn, type Filters as FilterValues } from "@live-memoir/core";
 import { requireUser } from "@/lib/auth";
 import { APP_TIME_ZONE } from "@/lib/env";
 import { listShows } from "@/lib/shows";
@@ -26,7 +26,7 @@ export default async function MemoirPage({ searchParams }: { searchParams: Searc
   const one = (key: string) => (typeof sp[key] === "string" ? (sp[key] as string) : "");
 
   const view: View = VIEWS.some(([v]) => v === one("v")) ? (one("v") as View) : "wall";
-  const filters: FilterValues = { year: one("year"), artist: one("artist"), city: cityName(one("city")) };
+  const filters: FilterValues = { year: one("year"), artist: one("artist"), city: cityName(one("city")), country: isCountryCode(one("country")) ? one("country") : "" };
   // 網址上的數字是使用者可改的:只收小的非負整數,其他一律當 0
   const num = (key: string) => (/^\d{1,5}$/.test(one(key)) ? Number(one(key)) : 0);
   const imported = num("imported") > 0
@@ -102,6 +102,7 @@ export default async function MemoirPage({ searchParams }: { searchParams: Searc
           <span>{user.name} 已登入</span>
           {all.length > 0 ? <a className="linkish" href="/backup" download>匯出備份</a> : null}
           <ImportBackup />
+          <Link className="linkish" href="/places">常用場地</Link>
           <Link className="linkish" href="/account">改密碼</Link>
           <form action={logout}><button className="linkish">登出</button></form>
         </div>

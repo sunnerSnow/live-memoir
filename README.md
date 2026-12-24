@@ -25,9 +25,11 @@ pnpm dev                      # http://localhost:3000
 
 ## 部署(Vercel)
 
-還沒實際部署過,以下是照程式的需求列的步驟。順序有意義:資料庫要先準備好,Vercel 一匯入就會開始部署。
+2026-12-24 照這些步驟部署過一次(Neon + Vercel + R2;拍票券還沒開)。順序有意義:資料庫要先準備好,Vercel 一匯入就會開始部署。
 
-1. **資料庫**:在 Neon 開一個 PostgreSQL。Neon 會給兩種連線字串:
+下面的指令寫 `pnpm`;電腦上沒有這個指令(出現「not recognized」)時,前面加 `corepack`,例如 `corepack pnpm --filter …`。
+
+1. **資料庫**:在 Neon 開一個 Project(Postgres 17、Region 選 Singapore,建立後不能改;其他附加服務都不用開)。Neon 會給兩種連線字串:
    帶 `-pooler` 的(有連線池)給網站用;不帶的(直連)給下面的 migration 和建帳號指令用。
 2. **套 migration、建帳號**(在自己電腦上,用**直連**的連線字串)。連線字串裡有 `&`,一定要用引號包起來,
    不然指令會被切成兩段、改到本機的資料庫去:
@@ -46,19 +48,34 @@ pnpm dev                      # http://localhost:3000
    Remove-Item Env:DATABASE_URL
    ```
 
-3. **照片儲存空間**(要用照片才需要):在 Cloudflare R2 建一個 bucket,**不要開公開存取**,
-   再建一組只能讀寫這個 bucket 的 API token。
+3. **照片儲存空間**(要用照片才需要):在 Cloudflare R2 建一個 bucket(Location 用 Automatic、Storage Class 用 Standard),
+   **不要開公開存取**,再建一組 API token:權限 Object Read & Write,範圍只包含這個 bucket。
 4. **Vercel 專案**:匯入這個 repo,Root Directory 選 `apps/web`,Framework 選 Next.js。
    **在匯入的畫面就把環境變數填好**(Production),不然第一次部署會失敗:
    - `DATABASE_URL`:帶 `-pooler` 的那一個
    - `SESSION_SECRET`:隨機值,產生方式見 `.env.example`。**不要設 `ALLOW_EXAMPLE_SESSION_SECRET`**
    - 要用照片:`S3_ENDPOINT`(`https://<帳號 ID>.r2.cloudflarestorage.com`)、`S3_BUCKET`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`
    - 要用拍票券:`GEMINI_API_KEY`
-5. 部署後實測一次:登入、新增一場、上傳照片、拍一張票券。R2 和 Gemini 都只在本機用替身測過。
+5. **改區域**:Settings → Functions → Function Region 選 Singapore(`sin1`),和資料庫同一區,不然每一頁都要繞去美國。
+6. 部署後實測一次:登入、新增一場、上傳照片、拍一張票券。Gemini 只在本機用替身測過。
+
+改了環境變數要 **Redeploy** 才生效;瀏覽器可能還留著舊頁面,重新整理或重新登入一次。
+
+遇到問題時看 Vercel 的 Logs:
+
+- **編輯頁沒有「票根照片」**:`S3_*` 四個變數有沒有都填(空值等於沒填)、有沒有 Redeploy。
+- **「照片上傳失敗 AccessDenied」**:`S3_BUCKET` 和 bucket 名稱要一字不差(token 限定 bucket 時,名稱不對回的是這個而不是「找不到」);
+  token 的權限要是 Object Read & Write;`S3_ENDPOINT` 結尾不帶 bucket 名稱。
+- **「照片上傳失敗 InvalidAccessKeyId / SignatureDoesNotMatch」**:金鑰要用 token 頁面上 S3 用的那一組,不是 Token value。
+- **一整排 `SECURITY WARNING: The SSL modes …`**:資料庫驅動的提醒,不是錯誤,不影響運作。
 
 之後每次 schema 有變(`packages/db/migrations/` 多了檔案),**在 push 或 merge 到 `main` 之前,先對正式資料庫跑第 2 步的 `migrate` 指令**
 (PowerShell 一樣要先設變數、做完清掉)。Vercel 接上 repo 之後,push 到 `main` 就會自動部署;
 新程式會讀新欄位,先 push 才套 migration 的話,中間這段時間頁面會壞。
+
+- 要在**含有新 migration 的那份程式**上跑:用分支開發時先切到那個分支,不然指令找不到新檔案、照樣顯示成功,其實什麼都沒套。
+- 「先套再部署」只適用於**新增**欄位或資料表。要刪除或改名欄位時,先套會讓還在線上的舊程式壞掉,
+  得分兩次:先部署不再用那個欄位的程式,再套刪除的 migration。
 
 ## 結構
 

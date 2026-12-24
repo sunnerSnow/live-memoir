@@ -18,7 +18,7 @@ export function SaveTicket({ show }: { show: TicketShow }) {
     setNote("");
     try {
       const { blob, photoMissing } = await ticketPng(show);
-      setNote(photoMissing ? "照片載不到，這張圖上沒有照片。要有照片的話，重新整理頁面後再存一次。" : "");
+      setNote(photoMissing ? "照片載不到，這張圖上沒有照片。重新整理頁面後再存一次；還是不行的話，按「編輯」重新選照片。" : "");
       const name = ticketFileName(show);
       const file = new File([blob], name, { type: "image/png" });
       const touch = window.matchMedia("(pointer: coarse)").matches;

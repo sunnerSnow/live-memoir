@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -34,6 +34,8 @@ export const shows = pgTable(
     title: text("title").notNull().default(""),
     venue: text("venue").notNull().default(""),
     city: text("city").notNull().default(""),
+    /** 國家代碼(TW / JP / KR),其他或沒填是空字串。值與 packages/core 的 COUNTRY_CODES 手動保持同步 */
+    country: text("country").notNull().default(""),
     seat: text("seat").notNull().default(""),
     note: text("note").notNull().default(""),
     /** HH:MM;沒填是空字串 */
@@ -55,6 +57,29 @@ export const shows = pgTable(
     check("shows_artists_nonempty", sql`jsonb_typeof(${t.artists}) = 'array' AND jsonb_array_length(${t.artists}) > 0`),
     check("shows_price_nonnegative", sql`${t.price} IS NULL OR ${t.price} >= 0`),
   ],
+);
+
+/**
+ * 常用場地:每個使用者自己維護的城市與場館清單,新增/編輯場次時的下拉選單從這裡來。
+ * 每一列屬於一個使用者,所有查詢與修改都必須帶 `user_id` 條件(鐵律 1)。
+ *
+ * 一列是一個城市(`venue` 空字串)或一個城市底下的一個場館。有場館的城市一定也有自己那一列。
+ * 這份清單只用來挑選:刪掉一筆不會動到已經記下的場次。
+ */
+export const places = pgTable(
+  "places",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** 國家代碼(TW / JP / KR)。值與 packages/core 的 COUNTRY_CODES 手動保持同步 */
+    country: text("country").notNull(),
+    city: text("city").notNull(),
+    venue: text("venue").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("places_user_place_idx").on(t.userId, t.country, t.city, t.venue)],
 );
 
 /**

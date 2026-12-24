@@ -43,7 +43,7 @@ export function writeBackup(shows: readonly ShowInput[]): { version: 1; shows: S
   return {
     version: 1,
     shows: shows.map((s) => ({
-      date: s.date, artists: [...s.artists], title: s.title, venue: s.venue, city: s.city, seat: s.seat, note: s.note,
+      date: s.date, artists: [...s.artists], title: s.title, venue: s.venue, city: s.city, country: s.country, seat: s.seat, note: s.note,
       doorTime: s.doorTime, startTime: s.startTime, price: s.price, setlist: s.setlist, merch: s.merch, status: s.status, saleDate: s.saleDate,
     })),
   };

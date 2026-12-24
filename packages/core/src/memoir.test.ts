@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyFilters, calendarYears, daysBetween, filterOptions, merchOf, songsOf, splitByToday, summarize, tally, todayIn } from "./memoir";
 
 const show = (date: string, artist: string, city = "台北", extra: object = {}) => ({
-  date, artists: [artist], venue: `${city}場館`, city, price: null as number | null, setlist: "", merch: "", ...extra,
+  date, artists: [artist], venue: `${city}場館`, city, country: "", price: null as number | null, setlist: "", merch: "", ...extra,
 });
 const shows = [
   show("2019-03-16", "潮間帶"),
@@ -31,9 +31,19 @@ describe("日期", () => {
 
 describe("篩選", () => {
   it("條件可以疊加", () => {
-    expect(applyFilters(shows, { year: "2022", artist: "", city: "" }).length).toBe(1);
-    expect(applyFilters(shows, { year: "", artist: "潮間帶", city: "台北" }).length).toBe(2);
-    expect(applyFilters(shows, { year: "2023", artist: "潮間帶", city: "" }).length).toBe(0);
+    expect(applyFilters(shows, { year: "2022", artist: "", city: "", country: "" }).length).toBe(1);
+    expect(applyFilters(shows, { year: "", artist: "潮間帶", city: "台北", country: "" }).length).toBe(2);
+    expect(applyFilters(shows, { year: "2023", artist: "潮間帶", city: "", country: "" }).length).toBe(0);
+  });
+  it("依國家篩選:沒記國家的從城市推算,有記的以記的為準", () => {
+    const none = { year: "", artist: "", city: "" };
+    expect(applyFilters(shows, { ...none, country: "TW" }).map((s) => s.date)).toEqual(["2019-03-16", "2022-12-03", "2030-01-01"]);
+    expect(applyFilters(shows, { ...none, country: "JP" }).map((s) => s.date)).toEqual(["2023-04-15"]);
+    expect(applyFilters(shows, { ...none, country: "KR" })).toEqual([]);
+    const marked = [show("2024-01-01", "a", "某個小鎮", { country: "KR" }), show("2024-01-02", "b", "倫敦")];
+    expect(applyFilters(marked, { ...none, country: "KR" }).map((s) => s.date)).toEqual(["2024-01-01"]);
+    expect(filterOptions(marked).countries).toEqual([["KR", 1]]);
+    expect(filterOptions(shows).countries).toEqual([["TW", 3], ["JP", 1]]);
   });
   it("選項帶場次數,年份新的在前", () => {
     const o = filterOptions(shows.slice(0, 3));

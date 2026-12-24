@@ -11,6 +11,17 @@ describe("備份檔", () => {
     expect(r.shows[0]).not.toHaveProperty("photo");
   });
 
+  it("國家:匯出會帶,匯回來還在;沒有國家的舊備份從城市推算", () => {
+    const first = readBackup([{ date: "2024-02-24", artists: ["A"], city: "鹿港", country: "TW" }, { date: "2024-03-01", artists: ["B"], city: "東京" }, { date: "2024-04-01", artists: ["C"] }]);
+    expect(first.invalid).toBe(0);
+    expect(first.shows.map((s) => s.country)).toEqual(["TW", "JP", ""]);
+    const again = readBackup(JSON.parse(JSON.stringify(writeBackup(first.shows))));
+    expect(again.shows).toEqual(first.shows);
+  });
+  it("國家代碼不認得的列算格式不符", () => {
+    expect(readBackup([{ date: "2024-02-24", artists: ["A"], country: "台灣" }])).toMatchObject({ shows: [], invalid: 1 });
+  });
+
   it("壞掉的列跳過並計數", () => {
     const r = readBackup([{ date: "2024-02-24", artists: ["A"] }, { date: "nope", artists: ["A"] }, null, "x", { date: "2024-02-24", artists: [] }]);
     expect(r.shows.length).toBe(1);

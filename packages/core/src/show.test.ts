@@ -63,3 +63,28 @@ describe("parseShowInput", () => {
     expect(r.ok && r.value).toMatchObject({ title: "", note: "", venue: "" });
   });
 });
+
+describe("國家", () => {
+  it("認得的代碼收下;沒有這個鍵或空字串是沒填", () => {
+    const tw = parseShowInput({ ...base, country: "TW" });
+    expect(tw.ok && tw.value.country).toBe("TW");
+    const none = parseShowInput(base);
+    expect(none.ok && none.value.country).toBe("");
+    const blank = parseShowInput({ ...base, country: " " });
+    expect(blank.ok && blank.value.country).toBe("");
+  });
+  it("存進去的國家和城市對齊:城市說了算,外國城市不記國家", () => {
+    const jp = parseShowInput({ ...base, country: "TW", city: "東京" });
+    expect(jp.ok && jp.value.country).toBe("JP");
+    const hk = parseShowInput({ ...base, country: "TW", city: "香港" });
+    expect(hk.ok && hk.value.country).toBe("");
+    const town = parseShowInput({ ...base, country: "TW", city: "鹿港" });
+    expect(town.ok && town.value.country).toBe("TW");
+    const old = parseShowInput({ ...base, city: "臺北市" });
+    expect(old.ok && old.value).toMatchObject({ country: "TW", city: "臺北市" });
+  });
+  it("不認得的代碼擋下", () => {
+    const r = parseShowInput({ ...base, country: "台灣" });
+    expect(!r.ok && r.errors.country).toBe("國家不正確，請重新選一次");
+  });
+});

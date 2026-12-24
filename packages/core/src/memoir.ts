@@ -3,6 +3,7 @@
  * 輸入的場次一律假設已依日期由舊到新排好。
  */
 import { cityName } from "./city";
+import { showCountry } from "./places";
 import type { Show } from "./show";
 
 type Dated = Pick<Show, "date">;
@@ -45,23 +46,27 @@ export function tally(values: Iterable<string>): [string, number][] {
   return [...counts].sort((a, b) => b[1] - a[1]);
 }
 
-export type Filters = { year: string; artist: string; city: string };
+/** `country` 是國家代碼(TW / JP / KR) */
+export type Filters = { year: string; artist: string; city: string; country: string };
 
-export function applyFilters<T extends Pick<Show, "date" | "artists" | "city">>(shows: readonly T[], f: Filters): T[] {
+export function applyFilters<T extends Pick<Show, "date" | "artists" | "city" | "country">>(shows: readonly T[], f: Filters): T[] {
   return shows.filter(
     (s) =>
       (!f.year || s.date.startsWith(`${f.year}-`)) &&
       (!f.artist || s.artists.includes(f.artist)) &&
+      (!f.country || showCountry(s) === f.country) &&
       (!f.city || cityName(s.city) === cityName(f.city)),
   );
 }
 
 /** 篩選選單的選項(各自的場次數),年份由新到舊 */
-export function filterOptions(shows: readonly Pick<Show, "date" | "artists" | "city">[]) {
+export function filterOptions(shows: readonly Pick<Show, "date" | "artists" | "city" | "country">[]) {
   return {
     years: tally(shows.map((s) => s.date.slice(0, 4))).sort((a, b) => b[0].localeCompare(a[0])),
     artists: tally(shows.flatMap((s) => s.artists)),
     cities: tally(shows.map((s) => cityName(s.city))),
+    /** 代碼與場次數;沒記國家的場次會從城市推算,推不出來的不列 */
+    countries: tally(shows.map((s) => showCountry(s))),
   };
 }
 

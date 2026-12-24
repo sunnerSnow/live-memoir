@@ -14,7 +14,7 @@ export type ShowFormState = {
   values?: Record<string, string>;
 };
 
-const FIELDS = ["date", "artists", "title", "venue", "city", "seat", "note", "doorTime", "startTime", "price", "setlist", "merch", "status", "saleDate"] as const;
+const FIELDS = ["date", "artists", "title", "venue", "city", "country", "seat", "note", "doorTime", "startTime", "price", "setlist", "merch", "status", "saleDate"] as const;
 
 /**
  * 把新照片放上去,換掉舊的。順序是「先上傳、再改資料庫、最後刪舊檔」:
