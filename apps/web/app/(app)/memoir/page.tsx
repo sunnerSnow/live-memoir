@@ -102,6 +102,7 @@ export default async function MemoirPage({ searchParams }: { searchParams: Searc
           <span>{user.name} 已登入</span>
           {all.length > 0 ? <a className="linkish" href="/backup" download>匯出備份</a> : null}
           <ImportBackup />
+          <Link className="linkish" href="/account">改密碼</Link>
           <form action={logout}><button className="linkish">登出</button></form>
         </div>
       </footer>

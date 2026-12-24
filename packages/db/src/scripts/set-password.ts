@@ -11,7 +11,7 @@
 import { eq } from "drizzle-orm";
 import { generatePassword, hashPassword } from "@live-memoir/auth";
 import { validatePassword } from "@live-memoir/core";
-import { createDb, users } from "../index";
+import { createDb, loginAttempts, users } from "../index";
 
 function arg(name: string): string | undefined {
   const flag = `--${name}`;
@@ -52,6 +52,9 @@ async function main() {
       .update(users)
       .set({ passwordHash, passwordUpdatedAt: now })
       .where(eq(users.id, existing[0].id));
+    // 順便清掉這個 email 的登入嘗試紀錄:被輸錯太多次鎖住的帳號,重設後要能馬上用新密碼登入(ADR-0004)。
+    // 鍵值和 web 端 login-throttle 的 emailKey 一樣取前 320 個字
+    await db.delete(loginAttempts).where(eq(loginAttempts.email, email.slice(0, 320)));
     console.log(`已重設 ${email} 的密碼`);
   } else {
     await db.insert(users).values({

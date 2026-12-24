@@ -42,7 +42,7 @@ export function validatePassword(plain: string): PasswordCheck {
   const length = [...plain.normalize("NFKC")].length;
 
   if (length < PASSWORD_MIN_LENGTH) {
-    return { ok: false, error: `密碼至少要 ${PASSWORD_MIN_LENGTH} 個字(目前 ${length} 個)` };
+    return { ok: false, error: `密碼至少要 ${PASSWORD_MIN_LENGTH} 個字（目前 ${length} 個）` };
   }
   if (length > PASSWORD_MAX_LENGTH) {
     return { ok: false, error: `密碼最多 ${PASSWORD_MAX_LENGTH} 個字` };
@@ -51,8 +51,31 @@ export function validatePassword(plain: string): PasswordCheck {
     return { ok: false, error: "密碼不能是同一個字重複" };
   }
   if (BANNED.has(plain.toLowerCase())) {
-    return { ok: false, error: "這個密碼太常見,請換一個" };
+    return { ok: false, error: "這個密碼太常見，請換一個" };
   }
 
   return { ok: true };
+}
+
+/**
+ * 使用者自己改密碼時的表單檢查(不含「目前的密碼對不對」,那要比對雜湊,在伺服器做)。
+ * 先擋掉這些不用碰資料庫就知道的錯,免得白白吃掉一次輸入密碼的次數限制。
+ */
+export function checkPasswordChange(input: { current: string; next: string; confirm: string }): PasswordCheck {
+  if (input.current === "") return { ok: false, error: "請輸入目前的密碼" };
+  const rule = validatePassword(input.next);
+  // 規則的句子講的是「密碼」,這裡要講清楚是「新密碼」(「請輸入新密碼」「新密碼至少要…」「這個新密碼太常見…」)
+  if (!rule.ok) return { ok: false, error: rule.error.replace("密碼", "新密碼") };
+  if (input.next !== input.confirm) return { ok: false, error: "兩次輸入的新密碼不一樣" };
+  if (input.next.normalize("NFKC") === input.current.normalize("NFKC")) return { ok: false, error: "新密碼不能和目前的一樣" };
+  return { ok: true };
+}
+
+/**
+ * 這張登入憑證是不是在最後一次改密碼之前發的?是的話就該失效 ——
+ * 改密碼(或管理者重設密碼)之後,其他裝置上的舊登入不能繼續用。
+ * 沒改過密碼(null)就都有效;剛好同一毫秒發的算有效(改密碼當下發給自己的新憑證)。
+ */
+export function sessionPredatesPassword(issuedAtMs: number, passwordUpdatedAt: Date | null): boolean {
+  return passwordUpdatedAt !== null && issuedAtMs < passwordUpdatedAt.getTime();
 }

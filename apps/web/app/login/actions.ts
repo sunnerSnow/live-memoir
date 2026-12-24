@@ -6,11 +6,8 @@ import { eq } from "drizzle-orm";
 import { users } from "@live-memoir/db";
 import { burnPasswordTime, verifyPassword } from "@live-memoir/auth";
 import { getDb } from "@/lib/db";
-import { signSession } from "@/lib/session";
-import { SESSION_COOKIE } from "@/lib/auth";
+import { SESSION_COOKIE, startSession } from "@/lib/auth";
 import { beginLoginAttempt, clearLoginAttempts, clientIp } from "@/lib/login-throttle";
-
-const MAX_AGE_SEC = 30 * 24 * 60 * 60;
 
 /**
  * 登入失敗一律回同一句話(鐵律 3):不分辨「email 不存在」與「密碼錯誤」,
@@ -32,6 +29,9 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: `登入失敗太多次，請 ${minutes} 分鐘後再試`, email };
   }
 
+  // 憑證的簽發時間取在讀密碼之前:如果這次登入比對的是剛好被改掉的舊密碼,
+  // 發出去的憑證會早於改密碼的時間,照樣失效(ADR-0004)
+  const startedAt = Date.now();
   const rows = await getDb()
     .select({ id: users.id, passwordHash: users.passwordHash })
     .from(users)
@@ -47,13 +47,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 
   await clearLoginAttempts(email);
 
-  (await cookies()).set(SESSION_COOKIE, signSession(user.id), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: MAX_AGE_SEC,
-    secure: process.env.NODE_ENV === "production",
-  });
+  await startSession(user.id, startedAt);
   redirect("/");
 }
 

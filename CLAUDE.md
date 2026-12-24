@@ -5,7 +5,7 @@
 ## 架構地圖
 
 ```
-apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場。
+apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場、`/account` 改密碼。
                  頁面是 Server Component,狀態放在網址上;
                  lib/shows.ts 是唯一碰 shows 表的地方
 packages/core    業務邏輯(純函式,禁止 import 任何 IO 或 node: 模組,會被瀏覽器端 bundle)

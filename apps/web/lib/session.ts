@@ -24,8 +24,8 @@ export function signSession(userId: string, nowMs: number = Date.now()): string 
   return `${b64url(payload)}.${hmac(payload)}`;
 }
 
-/** 驗證 token,回傳 userId;簽章不符或過期回傳 null */
-export function verifySession(token: string, nowMs: number = Date.now()): string | null {
+/** 驗證 token,回傳 userId 與簽發時間(用來判斷是不是改密碼之前發的);簽章不符或過期回傳 null */
+export function readSession(token: string, nowMs: number = Date.now()): { userId: string; issuedAt: number } | null {
   const dot = token.lastIndexOf(".");
   if (dot <= 0) return null;
 
@@ -52,5 +52,5 @@ export function verifySession(token: string, nowMs: number = Date.now()): string
   const issuedAt = Number(payload.slice(sep + 1));
   if (!Number.isFinite(issuedAt) || nowMs - issuedAt > MAX_AGE_MS) return null;
 
-  return userId;
+  return { userId, issuedAt };
 }
