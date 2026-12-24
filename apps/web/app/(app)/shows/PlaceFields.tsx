@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import {
-  COUNTRY_CODES, COUNTRY_LABEL, PLACE_OTHER,
-  placeCities, placeStart, placeValues, placeVenues, placeWithCity, placeWithCountry, type Places,
+  COUNTRY_CODES, COUNTRY_LABEL, COUNTRY_UNSET, PLACE_OTHER,
+  placeCities, placeCountryValue, placeStart, placeValues, placeVenues, placeWithCity, placeWithCountry, type Places,
 } from "@live-memoir/core";
 
 type Props = {
@@ -17,7 +17,7 @@ type Props = {
 /**
  * 國家 → 城市 → 場館三層下拉選單。城市和場館的選項是使用者自己的常用場地:選了國家,城市只列那個國家的;
  * 選了城市,場館只列那個城市的。清單以外的選「其他（自己填）」會出現輸入框;
- * 國家選「其他」、或那一層還沒有常用項目時,直接用打的。
+ * 國家選「其他」或還沒選、或那一層還沒有常用項目時,直接用打的。
  *
  * 三個選單互相牽動,所以這裡有 state(表單其他欄位沒有)。狀態怎麼轉換(換國家、換城市時哪些字留著)
  * 都是 core 的純函式(`placeStart`、`placeWithCountry`、`placeWithCity`),這裡只負責顯示。
@@ -25,7 +25,7 @@ type Props = {
  */
 export function PlaceFields({ initial, errors, places }: Props) {
   const [place, setPlace] = useState(() => placeStart(initial, places));
-  const { country, city, cityText, venue, venueText } = place;
+  const { country, unset, city, cityText, venue, venueText } = place;
   const cities = placeCities(place, places);
   const venues = placeVenues(place, places);
   const out = placeValues(place, places);
@@ -46,7 +46,9 @@ export function PlaceFields({ initial, errors, places }: Props) {
   return (
     <>
       <label>國家
-        <select className="field" name="country" value={country} onChange={(e) => setPlace(placeWithCountry(place, e.target.value, places))} {...invalid("country")}>
+        <select className="field" name="country" value={placeCountryValue(place)} onChange={(e) => setPlace(placeWithCountry(place, e.target.value, places))} {...invalid("country")}>
+          {/* 「請選國家」只在還沒選的時候出現,選過就不能選回來。不能加 disabled:被停用的選項不會跟著表單送出,伺服器就分不出「還沒選」和「其他」 */}
+          {unset ? <option value={COUNTRY_UNSET}>請選國家</option> : null}
           {COUNTRY_CODES.map((code) => <option key={code} value={code}>{COUNTRY_LABEL[code]}</option>)}
           <option value="">其他（城市和場館自己填）</option>
         </select>
@@ -61,7 +63,7 @@ export function PlaceFields({ initial, errors, places }: Props) {
             <option value={PLACE_OTHER}>其他（自己填）</option>
           </select>
         ) : null}
-        {!cities ? cityInput(country === "" ? "例如 香港、曼谷" : "例如 台北、東京") : city === PLACE_OTHER ? cityInput("城市名稱", "城市名稱") : null}
+        {!cities ? cityInput(country === "" && !unset ? "例如 香港、曼谷" : "例如 台北、東京") : city === PLACE_OTHER ? cityInput("城市名稱", "城市名稱") : null}
         <Err name="city" />
       </label>
 

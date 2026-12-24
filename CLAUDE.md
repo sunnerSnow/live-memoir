@@ -17,7 +17,7 @@ prototype/       單頁 HTML 原型,只當設計參考
 ```
 
 依賴方向:apps → core / db / auth / config,db → core / auth。**core 不依賴任何東西**;
-db 與 core 共用的 enum(票券狀態)手動同步。
+db 與 core 共用的值(票券狀態、國家代碼)手動同步。
 
 ## 鐵律
 
@@ -46,7 +46,7 @@ db 與 core 共用的 enum(票券狀態)手動同步。
 驗證沒過時選單會跳回預設值);選照片、拍票券都寫在事件處理裡(辨識填入後用 key 重新掛載欄位),沒有 Effect。
 國家 → 城市 → 場館的下拉選單(`shows/PlaceFields.tsx`)三層互相牽動,是表單裡唯一有 state 的欄位;
 狀態怎麼轉換是 core `places.ts` 的純函式(`placeStart`、`placeWithCountry`、`placeWithCity`),元件只負責顯示。
-選單的選項是每個使用者自己在 `/places`(常用場地)增減的清單(ADR-0007),不是寫死的。
+選單的選項是每個使用者自己在 `/places`(常用場地)增減的清單(ADR-0007);core 的 `PLACE_PRESETS` 只是那一頁可以挑的內建選項,表單不直接用。
 
 ## 介面文字
 

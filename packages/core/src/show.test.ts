@@ -83,6 +83,16 @@ describe("國家", () => {
     const old = parseShowInput({ ...base, city: "臺北市" });
     expect(old.ok && old.value).toMatchObject({ country: "TW", city: "臺北市" });
   });
+  it("表單上國家還沒選:城市認得或沒填就過,認不出來要使用者選", () => {
+    const tw = parseShowInput({ ...base, country: "unset", city: "台北" });
+    expect(tw.ok && tw.value.country).toBe("TW");
+    const hk = parseShowInput({ ...base, country: "unset", city: "香港" });
+    expect(hk.ok && hk.value.country).toBe("");
+    const blank = parseShowInput({ ...base, country: "unset" });
+    expect(blank.ok && blank.value.country).toBe("");
+    const unknown = parseShowInput({ ...base, country: "unset", city: "川崎" });
+    expect(!unknown.ok && unknown.errors.country).toBe("請選國家；不在台灣、日本、韓國就選「其他」");
+  });
   it("不認得的代碼擋下", () => {
     const r = parseShowInput({ ...base, country: "台灣" });
     expect(!r.ok && r.errors.country).toBe("國家不正確，請重新選一次");

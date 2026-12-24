@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { PHOTO_MAX_BYTES, checkPhoto, importSummary, parseShowInput, planImport, readBackup, type ShowField } from "@live-memoir/core";
+import { COUNTRY_UNSET, PHOTO_MAX_BYTES, checkPhoto, countryInPlaces, importSummary, parseShowInput, planImport, readBackup, type ShowField } from "@live-memoir/core";
 import { requireUser } from "@/lib/auth";
+import { listPlaces } from "@/lib/places";
 import { createShows, deleteShow, getShow, listShows, setShowPhoto, updateShow } from "@/lib/shows";
 import { deletePhoto, newPhotoKey, photosEnabled, putPhoto } from "@/lib/storage";
 
@@ -59,6 +60,12 @@ export async function saveShow(id: string | null, _prev: ShowFormState, formData
   for (const key of FIELDS) {
     const v = formData.get(key);
     values[key] = typeof v === "string" ? v : "";
+  }
+
+  // 國家還沒選、但城市在這個人的常用場地裡:用清單上的國家,不用再選一次
+  if (values.country === COUNTRY_UNSET) {
+    const mine = countryInPlaces(await listPlaces(user.id), values.city ?? "");
+    if (mine !== "") values.country = mine;
   }
 
   const parsed = parseShowInput(values);

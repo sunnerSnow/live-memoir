@@ -351,3 +351,6 @@ textarea.field{resize:vertical}
 .place-venues{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
 .place-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px;align-items:center}
 .place-add .err{grid-column:1/-1;margin-top:0}
+.place-add.pick select{grid-area:1/1}
+.place-add.pick .btn{grid-area:1/2}
+.place-add.pick input.field{grid-area:2/1/3/3}

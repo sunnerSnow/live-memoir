@@ -5,7 +5,8 @@
  * 換成 Date 之後會被伺服器與瀏覽器的時區各自解讀,差一天的錯很難查。
  */
 
-import { isCountryCode, settleCountry } from "./places";
+import { geoOf } from "./city";
+import { COUNTRY_UNSET, isCountryCode, settleCountry } from "./places";
 
 /** 票券計畫的狀態。值與 packages/db 的 schema 手動保持同步(db 與 core 互不依賴)。 */
 export const TICKET_STATUSES = ["wish", "lottery", "bought"] as const;
@@ -111,8 +112,13 @@ export function parseShowInput(raw: Record<string, unknown>): ShowParse {
 
   // 沒有這個鍵(舊的備份檔)或空字串都算「沒填」。存進去的值會和城市對齊(見 settleCountry)
   const countryText = text(raw.country);
-  if (countryText !== "" && !isCountryCode(countryText)) errors.country = "國家不正確，請重新選一次";
   const country = settleCountry(countryText, city);
+  if (countryText === COUNTRY_UNSET) {
+    // 表單上國家還沒選:城市認得(或沒填城市)就不用選,認不出來才請使用者選,不替他猜
+    if (city !== "" && country === "" && geoOf(city) === null) errors.country = "請選國家；不在台灣、日本、韓國就選「其他」";
+  } else if (countryText !== "" && !isCountryCode(countryText)) {
+    errors.country = "國家不正確，請重新選一次";
+  }
 
   const note = text(raw.note);
   if (note.length > LIMITS.note) errors.note = `心得最多 ${LIMITS.note} 個字`;

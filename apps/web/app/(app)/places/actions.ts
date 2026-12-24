@@ -14,7 +14,9 @@ export async function addPlaceAction(_prev: PlaceFormState, formData: FormData):
   if (!parsed.ok) return { error: parsed.error };
   // 加場館的表單一定要有場館名稱(不然等於只是重加一次城市,看起來像沒反應)
   if (formData.get("kind") === "venue" && parsed.value.venue === "") return { error: "請填場館名稱" };
-  if ((await addPlace(user.id, parsed.value)) === "full") return { error: "常用場地已經滿了，先刪掉幾筆用不到的再加" };
+  const added = await addPlace(user.id, parsed.value);
+  if (added === "full") return { error: "常用場地已經滿了，先刪掉幾筆用不到的再加" };
+  if (added === "exists") return { error: "這個城市已經在清單裡了" };
   revalidatePath("/places");
   return {};
 }

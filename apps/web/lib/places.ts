@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { places } from "@live-memoir/db";
-import { PLACE_MAX, groupPlaces, type PlaceInput, type Places } from "@live-memoir/core";
+import { PLACE_MAX, groupPlaces, samePlaceCity, type PlaceInput, type Places } from "@live-memoir/core";
 import { getDb } from "./db";
 
 /**
@@ -27,12 +27,18 @@ export async function listPlaces(userId: string): Promise<Places> {
 
 /**
  * 加一個城市,或在城市底下加一個場館(城市還不在清單裡會一起加)。已經有的不會重複。
- * 回傳 "full" 表示清單滿了,沒有加。
+ * 同一個城市的不同寫法(「臺北」對「台北」)算同一個,用清單裡原本的寫法。
+ * 回傳 "full" 表示清單滿了,沒有加;"exists" 表示要加的城市清單裡已經有了。
  */
-export async function addPlace(userId: string, input: PlaceInput): Promise<"ok" | "full"> {
+export async function addPlace(userId: string, input: PlaceInput): Promise<"ok" | "full" | "exists"> {
   return getDb().transaction(async (tx) => {
-    const rows = [{ userId, country: input.country, city: input.city, venue: "" }];
-    if (input.venue !== "") rows.push({ userId, country: input.country, city: input.city, venue: input.venue });
+    const cities = await tx.select({ city: places.city }).from(places)
+      .where(and(eq(places.userId, userId), eq(places.country, input.country), eq(places.venue, "")));
+    const same = samePlaceCity(cities.map((c) => c.city), input.city);
+    if (same !== null && input.venue === "") return "exists";
+    const city = same ?? input.city;
+    const rows = [{ userId, country: input.country, city, venue: "" }];
+    if (input.venue !== "") rows.push({ userId, country: input.country, city, venue: input.venue });
     // 用「最多會多幾筆」來擋(已經有的不會重複加,實際可能更少):寧可早一兩筆說滿,也不要超過
     const counted = await tx.select({ n: sql<number>`count(*)::int` }).from(places).where(eq(places.userId, userId));
     if ((counted[0]?.n ?? 0) + rows.length > PLACE_MAX) return "full";

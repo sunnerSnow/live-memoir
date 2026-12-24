@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  COUNTRY_CODES, NO_PLACES, PLACE_OTHER, PLACE_CITY_MAX_LENGTH, countryLabel, countryOfCity, groupPlaces, isCountryCode, mergeScan, parsePlaceInput,
-  placeCities, placeStart, placeValues, placeVenues, placeWithCity, placeWithCountry, settleCountry, showCountry, type Places,
+  COUNTRY_CODES, COUNTRY_UNSET, NO_PLACES, PLACE_PRESETS, countryInPlaces, placeNames, presetCities, presetVenues, PLACE_OTHER, PLACE_CITY_MAX_LENGTH, countryLabel, countryOfCity, groupPlaces, isCountryCode, mergeScan, parsePlaceInput,
+  placeCities, placeCountryValue, placeStart, placeValues, placeVenues, placeWithCity, placeWithCountry, samePlaceCity, settleCountry, showCountry, type Places,
 } from "./places";
 
 describe("parsePlaceInput", () => {
@@ -211,5 +211,141 @@ describe("選單狀態", () => {
   });
   it("換城市:改回還沒選,送出的城市是空的", () => {
     expect(values(placeWithCity(start("TW", "台北", ""), "", places))).toEqual({ city: "", venue: "" });
+  });
+});
+
+describe("國家還沒選(新增一場)", () => {
+  const places = groupPlaces([{ country: "TW", city: "台北", venue: "台北小巨蛋" }, { country: "JP", city: "東京", venue: "" }]);
+  const start = (city: string, venue = "") => placeStart({ country: COUNTRY_UNSET, city, venue }, places);
+  it("一開始停在還沒選,城市和場館用打的", () => {
+    const s = start("");
+    expect(s.unset).toBe(true);
+    expect(placeCountryValue(s)).toBe(COUNTRY_UNSET);
+    expect(placeCities(s, places)).toBeNull();
+    expect(placeVenues(s, places)).toBeNull();
+  });
+  it("城市認不出來:維持還沒選,打的字留著", () => {
+    const s = start("川崎", "某某館");
+    expect(s.unset).toBe(true);
+    expect(placeValues(s, places)).toEqual({ city: "川崎", venue: "某某館" });
+  });
+  it("城市認得就直接選到那一國;認得的外國城市是其他", () => {
+    expect(placeCountryValue(start("臺北市", "台北小巨蛋"))).toBe("TW");
+    expect(start("臺北市", "台北小巨蛋")).toMatchObject({ unset: false, city: "台北", venue: "台北小巨蛋" });
+    expect(start("香港")).toMatchObject({ unset: false, country: "" });
+  });
+  it("選了國家就不再是還沒選,打好的字留著", () => {
+    const s = placeWithCountry(start("川崎", "某某館"), "JP", places);
+    expect(s.unset).toBe(false);
+    expect(placeCountryValue(s)).toBe("JP");
+    expect(placeValues(s, places)).toEqual({ city: "川崎", venue: "某某館" });
+    expect(placeWithCountry(start("川崎"), "", places)).toMatchObject({ unset: false, country: "" });
+  });
+  it("選回還沒選不會動到狀態", () => {
+    const s = placeWithCountry(start(""), "TW", places);
+    expect(placeWithCountry(s, COUNTRY_UNSET, places)).toBe(s);
+  });
+  it("拍票券:讀到認不出的城市維持還沒選,認得的跟著城市走", () => {
+    const current = { country: COUNTRY_UNSET, city: "" };
+    expect(mergeScan(current, { city: "川崎" }).country).toBe(COUNTRY_UNSET);
+    expect(mergeScan(current, { city: "東京" }).country).toBe("JP");
+    expect(mergeScan(current, { city: "香港" }).country).toBe("");
+    expect(mergeScan(current, { title: "巡迴" }).country).toBe(COUNTRY_UNSET);
+  });
+});
+
+describe("samePlaceCity", () => {
+  it("不同寫法算同一個城市,回清單裡原本的寫法", () => {
+    expect(samePlaceCity(["台北", "高雄"], "臺北")).toBe("台北");
+    expect(samePlaceCity(["台北", "高雄"], "台北市")).toBe("台北");
+    expect(samePlaceCity(["臺北市"], "台北")).toBe("臺北市");
+    expect(samePlaceCity(["台北"], "台北")).toBe("台北");
+  });
+  it("不認得的城市只把「臺」和「台」當成一樣", () => {
+    expect(samePlaceCity(["鹿港"], "鹿港")).toBe("鹿港");
+    expect(samePlaceCity(["台西"], "臺西")).toBe("台西");
+  });
+  it("清單同時有兩種寫法時,完全一樣的字優先,順序不影響", () => {
+    expect(samePlaceCity(["台北", "臺北"], "臺北")).toBe("臺北");
+    expect(samePlaceCity(["臺北", "台北"], "台北")).toBe("台北");
+    expect(samePlaceCity(["台北", "臺北"], "台北市")).toBe("台北");
+  });
+  it("清單裡沒有就回 null", () => {
+    expect(samePlaceCity(["台北"], "台中")).toBeNull();
+    expect(samePlaceCity([], "台北")).toBeNull();
+  });
+});
+
+describe("常用場地裡的城市屬於哪一國", () => {
+  const places = groupPlaces([
+    { country: "JP", city: "川崎", venue: "CLUB CITTA" }, { country: "TW", city: "鹿港", venue: "" },
+    { country: "TW", city: "新城", venue: "" }, { country: "KR", city: "新城", venue: "" },
+  ]);
+  it("清單裡只有一國有就是那一國;沒有或兩國都有回空字串", () => {
+    expect(countryInPlaces(places, "川崎")).toBe("JP");
+    expect(countryInPlaces(places, " 鹿港 ")).toBe("TW");
+    expect(countryInPlaces(places, "新城")).toBe("");
+    expect(countryInPlaces(places, "大邱")).toBe("");
+    expect(countryInPlaces(places, "")).toBe("");
+    expect(countryInPlaces(NO_PLACES, "川崎")).toBe("");
+  });
+  it("國家還沒選、城市在清單裡:選單直接到那一國那個城市", () => {
+    const s = placeStart({ country: COUNTRY_UNSET, city: "川崎", venue: "CLUB CITTA" }, places);
+    expect(s).toMatchObject({ unset: false, country: "JP", city: "川崎", venue: "CLUB CITTA" });
+    expect(placeStart({ country: COUNTRY_UNSET, city: "新城", venue: "" }, places).unset).toBe(true);
+  });
+  it("placeNames:所有國家的城市和場館,不重複", () => {
+    expect(placeNames(places)).toEqual({ cities: ["鹿港", "新城", "川崎"], venues: ["CLUB CITTA"] });
+    expect(placeNames(NO_PLACES)).toEqual({ cities: [], venues: [] });
+  });
+});
+
+describe("內建清單", () => {
+  it("每個城市都認得是哪一國、名字是標準寫法,城市和場館都不重複", () => {
+    for (const code of COUNTRY_CODES) {
+      const cities = PLACE_PRESETS[code].map((p) => p.city);
+      expect(new Set(cities).size).toBe(cities.length);
+      for (const place of PLACE_PRESETS[code]) {
+        expect(countryOfCity(place.city)).toBe(code);
+        expect(new Set(place.venues).size).toBe(place.venues.length);
+        for (const v of place.venues) expect(v.length).toBeLessThanOrEqual(80);
+      }
+    }
+  });
+  it("presetCities:還沒加的才列;加過的(不同寫法也算)不列", () => {
+    expect(presetCities(NO_PLACES, "TW")).toEqual(["台北", "新北", "桃園", "台中", "台南", "高雄"]);
+    const mine = groupPlaces([{ country: "TW", city: "臺北市", venue: "" }, { country: "TW", city: "高雄", venue: "" }, { country: "TW", city: "鹿港", venue: "" }]);
+    expect(presetCities(mine, "TW")).toEqual(["新北", "桃園", "台中", "台南"]);
+    expect(presetCities(mine, "KR")).toEqual(["首爾", "仁川", "高陽", "釜山"]);
+  });
+  it("presetVenues:那個城市內建的場館,扣掉已經加的;內建沒有的城市是空的", () => {
+    const mine = groupPlaces([{ country: "TW", city: "高雄", venue: "高雄巨蛋" }, { country: "TW", city: "高雄", venue: "駁二" }, { country: "TW", city: "鹿港", venue: "" }]);
+    expect(presetVenues(mine, "TW", "高雄")).toEqual(["高雄國家體育場", "高雄流行音樂中心"]);
+    expect(presetVenues(mine, "TW", "鹿港")).toEqual([]);
+    expect(presetVenues(NO_PLACES, "TW", "台南")).toEqual([]);
+    expect(presetVenues(NO_PLACES, "JP", "神戶")).toEqual(["神戶 World 紀念館"]);
+  });
+});
+
+describe("選單的「其他」不是名稱", () => {
+  it("parsePlaceInput 擋下 PLACE_OTHER", () => {
+    expect(parsePlaceInput({ country: "TW", city: PLACE_OTHER, venue: "" })).toEqual({ ok: false, error: "請填城市名稱" });
+    expect(parsePlaceInput({ country: "TW", city: "台北", venue: PLACE_OTHER })).toEqual({ ok: false, error: "請填場館名稱" });
+  });
+});
+
+describe("清單同時有「台北」和「臺北」(早期的資料)", () => {
+  const both = groupPlaces([
+    { country: "TW", city: "台北", venue: "台北小巨蛋" }, { country: "TW", city: "臺北", venue: "台北大巨蛋" },
+  ]);
+  it("可以挑的場館各算各的", () => {
+    expect(presetVenues(both, "TW", "台北")).not.toContain("台北小巨蛋");
+    expect(presetVenues(both, "TW", "台北")).toContain("台北大巨蛋");
+    expect(presetVenues(both, "TW", "臺北")).toContain("台北小巨蛋");
+    expect(presetVenues(both, "TW", "臺北")).not.toContain("台北大巨蛋");
+  });
+  it("編輯時選單停在原本寫法的那一筆", () => {
+    expect(placeStart({ country: "TW", city: "臺北", venue: "台北大巨蛋" }, both)).toMatchObject({ city: "臺北", venue: "台北大巨蛋" });
+    expect(placeStart({ country: "TW", city: "台北", venue: "台北小巨蛋" }, both)).toMatchObject({ city: "台北", venue: "台北小巨蛋" });
   });
 });

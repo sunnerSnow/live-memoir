@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
-import { TICKET_STATUSES, TICKET_STATUS_LABEL, mergeScan, type Places, type ShowField } from "@live-memoir/core";
+import { TICKET_STATUSES, TICKET_STATUS_LABEL, mergeScan, placeNames, type Places, type ShowField } from "@live-memoir/core";
 import type { ShowFormState } from "./actions";
 import { PlaceFields } from "./PlaceFields";
 import { scanTicket } from "./scan";
@@ -136,6 +136,7 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, plac
   const describe = (name: ShowField) => (error(name) ? { "aria-invalid": true, "aria-describedby": `err-${name}` } as const : {});
   const Err = ({ name }: { name: ShowField }) => (error(name) ? <span className="err" id={`err-${name}`}>{error(name)}</span> : null);
   const has = (...names: string[]) => names.some((n) => value(n) !== "");
+  const mine = placeNames(places);
   const list = (id: string, items: string[]) => (
     <datalist id={id}>{items.map((v) => <option key={v} value={v} />)}</datalist>
   );
@@ -241,8 +242,9 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, plac
       ) : null}
 
       {list("dl-artists", suggestions.artists)}
-      {list("dl-venues", suggestions.venues)}
-      {list("dl-cities", suggestions.cities)}
+      {/* 自動完成:以前填過的,加上常用場地裡的(國家還沒選時城市和場館是用打的,這樣一樣看得到自己的清單) */}
+      {list("dl-venues", [...new Set([...mine.venues, ...suggestions.venues])])}
+      {list("dl-cities", [...new Set([...mine.cities, ...suggestions.cities])])}
 
       <div className="row">
         <Link className="btn" href={cancelHref}>取消</Link>
