@@ -10,12 +10,15 @@ import { ticketFileName, ticketPng, type TicketShow } from "./ticketImage";
 export function SaveTicket({ show }: { show: TicketShow }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
 
   const save = async () => {
     setBusy(true);
     setError("");
+    setNote("");
     try {
-      const blob = await ticketPng(show);
+      const { blob, photoMissing } = await ticketPng(show);
+      setNote(photoMissing ? "照片載不到，這張圖上沒有照片。要有照片的話，重新整理頁面後再存一次。" : "");
       const name = ticketFileName(show);
       const file = new File([blob], name, { type: "image/png" });
       const touch = window.matchMedia("(pointer: coarse)").matches;
@@ -46,6 +49,7 @@ export function SaveTicket({ show }: { show: TicketShow }) {
     <>
       <button type="button" className="btn" onClick={save} disabled={busy}>{busy ? "製作中…" : "存成圖片"}</button>
       {error ? <span className="err" role="alert">{error}</span> : null}
+      {note ? <span className="small" role="status">{note}</span> : null}
     </>
   );
 }

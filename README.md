@@ -27,7 +27,7 @@ pnpm dev                      # http://localhost:3000
 
 還沒實際部署過,以下是照程式的需求列的步驟。順序有意義:資料庫要先準備好,Vercel 一匯入就會開始部署。
 
-1. **資料庫**:準備一個 PostgreSQL(其他專案用 Neon)。Neon 會給兩種連線字串:
+1. **資料庫**:在 Neon 開一個 PostgreSQL。Neon 會給兩種連線字串:
    帶 `-pooler` 的(有連線池)給網站用;不帶的(直連)給下面的 migration 和建帳號指令用。
 2. **套 migration、建帳號**(在自己電腦上,用**直連**的連線字串)。連線字串裡有 `&`,一定要用引號包起來,
    不然指令會被切成兩段、改到本機的資料庫去:
@@ -56,7 +56,9 @@ pnpm dev                      # http://localhost:3000
    - 要用拍票券:`GEMINI_API_KEY`
 5. 部署後實測一次:登入、新增一場、上傳照片、拍一張票券。R2 和 Gemini 都只在本機用替身測過。
 
-之後每次 schema 有變,**先套 migration(第 2 步的第一行指令),再讓 Vercel 部署新程式**:程式會讀新欄位,順序反了頁面會壞。
+之後每次 schema 有變(`packages/db/migrations/` 多了檔案),**在 push 或 merge 到 `main` 之前,先對正式資料庫跑第 2 步的 `migrate` 指令**
+(PowerShell 一樣要先設變數、做完清掉)。Vercel 接上 repo 之後,push 到 `main` 就會自動部署;
+新程式會讀新欄位,先 push 才套 migration 的話,中間這段時間頁面會壞。
 
 ## 結構
 

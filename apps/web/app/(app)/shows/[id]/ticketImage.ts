@@ -222,8 +222,11 @@ export function ticketFileName(show: TicketShow): string {
   return `${show.date} ${[...name].slice(0, 60).join("")}`.trim() + ".png";
 }
 
-/** 畫出票根(放在深藍底上)並回傳 PNG */
-export async function ticketPng(show: TicketShow): Promise<Blob> {
+/**
+ * 畫出票根(放在深藍底上)並回傳 PNG。
+ * `photoMissing`:這一場有照片但載不到,圖上沒有它 —— 呼叫端要告訴使用者,不然分享出去才發現少了照片
+ */
+export async function ticketPng(show: TicketShow): Promise<{ blob: Blob; photoMissing: boolean }> {
   // 網頁字型是分塊載入的:先把票面上會出現的字都載進來,canvas 才不會畫成系統字型
   const text = [ticketHeadline(show), show.venue, show.city, show.seat, initial(show.artists[0] ?? ""), "0123456789月…"].join("");
   await Promise.all([500, 700, 900].map((weight) => document.fonts.load(font(weight, 16), text))).catch(() => undefined);
@@ -246,7 +249,8 @@ export async function ticketPng(show: TicketShow): Promise<Blob> {
   g.fillStyle = NIGHT;
   g.fillRect(0, 0, out.width, out.height);
   g.drawImage(ticket, MARGIN, MARGIN);
-  return new Promise((resolve, reject) => {
-    out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("圖片產生失敗"))), "image/png");
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    out.toBlob((b) => (b ? resolve(b) : reject(new Error("圖片產生失敗"))), "image/png");
   });
+  return { blob, photoMissing: Boolean(show.photo) && photo === null };
 }

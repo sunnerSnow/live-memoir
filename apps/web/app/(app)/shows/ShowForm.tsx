@@ -104,7 +104,7 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
       // 票券照片順便當票根照片 —— 只在這一場還沒有照片的時候。已經有的(原本的,或剛剛自己選的)不去動它
       const usePhoto = photo.enabled && shownPhoto === null;
       if (usePhoto) {
-        // 辨識期間照片的按鈕是停用的,所以這裡看到的「還沒有照片」不會過期
+        // 辨識期間照片的按鈕是停用的、照片還在縮小時這顆按鈕也按不了,所以這裡看到的「還沒有照片」不會過期
         setPicked(await shrink(file, 1000, 0.82));
         setPhotoError("");
       }
@@ -132,7 +132,7 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
       {canScan ? (
         <div className="scan">
           {/* 用 aria-disabled 而不是 disabled:disabled 會讓按鈕失去焦點,辨識完鍵盤使用者就不知道自己在哪 */}
-          <button type="button" className="btn" aria-disabled={scanning || pending} onClick={() => { if (!scanning && !pending) scanInput.current?.click(); }}>拍票券，自動填入</button>
+          <button type="button" className="btn" aria-disabled={scanning || pending || shrinking} onClick={() => { if (!scanning && !pending && !shrinking) scanInput.current?.click(); }}>拍票券，自動填入</button>
           <p className="scan-msg" role="status">{scanMessage}</p>
           <p className="small">票券照片會送到 Google 的 Gemini 辨識。</p>
           <input ref={scanInput} type="file" accept="image/*" hidden onChange={scan} aria-label="選一張票券照片來辨識" />
