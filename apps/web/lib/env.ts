@@ -4,6 +4,9 @@ import { parseEnv, z } from "@live-memoir/config";
 /** `.env.example` 裡的範例值。repo 是公開的,所以這個字串等於人人都知道 */
 const EXAMPLE_SESSION_SECRET = "dev-session-secret-change-me";
 
+/** `.env` 裡留空的變數(`KEY=`)當作沒填 */
+const blankable = (schema: z.ZodString) => z.union([z.literal("").transform(() => undefined), schema]).optional();
+
 export const env = parseEnv(
   z
     .object({
@@ -13,8 +16,20 @@ export const env = parseEnv(
       NEXT_PHASE: z.string().optional(),
       /** 只給「在自己電腦上跑 production build 來測試」用;部署的環境不得設定 */
       ALLOW_EXAMPLE_SESSION_SECRET: z.string().optional(),
+      /** 票根照片的儲存空間(S3 相容)。四個一起填或都不填;都不填就不開放上傳照片(ADR-0005) */
+      S3_ENDPOINT: blankable(z.string().url()),
+      S3_BUCKET: blankable(z.string().min(1)),
+      S3_ACCESS_KEY_ID: blankable(z.string().min(1)),
+      S3_SECRET_ACCESS_KEY: blankable(z.string().min(1)),
+      /** 「拍票券,自動填入」的 Gemini 金鑰;不填就不顯示這個功能(ADR-0006) */
+      GEMINI_API_KEY: blankable(z.string().min(1)),
+      GEMINI_MODEL: blankable(z.string().regex(/^[a-z0-9.\-]+$/)),
     })
     .superRefine((v, ctx) => {
+      const s3 = [v.S3_ENDPOINT, v.S3_BUCKET, v.S3_ACCESS_KEY_ID, v.S3_SECRET_ACCESS_KEY].filter((x) => x !== undefined).length;
+      if (s3 !== 0 && s3 !== 4) {
+        ctx.addIssue({ code: "custom", path: ["S3_ENDPOINT"], message: "S3_ENDPOINT、S3_BUCKET、S3_ACCESS_KEY_ID、S3_SECRET_ACCESS_KEY 要四個一起填,或都不填" });
+      }
       // 用範例密鑰簽的 session 任何人都偽造得出來,等於不用密碼就能登入任何帳號。
       // 開發模式與 build 階段(只是編譯,不對外服務)放行,正式執行時擋下。
       const serving = v.NODE_ENV === "production" && v.NEXT_PHASE !== "phase-production-build";
@@ -27,6 +42,11 @@ export const env = parseEnv(
       }
     }),
 );
+
+/** 有沒有設定辨識票券用的金鑰。沒有的話表單上不出現「拍票券,自動填入」 */
+export function scanEnabled(): boolean {
+  return env.GEMINI_API_KEY !== undefined;
+}
 
 /**
  * 「今天」用哪個時區算。演出日期不帶時區,但「去過/還沒去」與倒數天數需要一個今天;

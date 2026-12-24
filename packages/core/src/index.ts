@@ -7,3 +7,5 @@ export * from "./login-throttle";
 export * from "./city";
 export * from "./geo";
 export * from "./sky";
+export * from "./photo";
+export * from "./scan";

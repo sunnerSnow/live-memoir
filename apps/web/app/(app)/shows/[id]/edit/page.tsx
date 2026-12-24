@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { photoPath } from "@live-memoir/core";
+import { scanEnabled } from "@/lib/env";
 import { getShow, listShows } from "@/lib/shows";
+import { photosEnabled } from "@/lib/storage";
 import { ShowForm } from "../../ShowForm";
 import { saveShow } from "../../actions";
 import { suggestionsFrom } from "../../suggestions";
@@ -20,7 +23,8 @@ export default async function EditShowPage({ params }: { params: Promise<{ id: s
   };
   return (
     <main id="main" tabIndex={-1}>
-      <ShowForm title="編輯這一場" action={saveShow.bind(null, show.id)} initial={initial} cancelHref={`/shows/${show.id}`} suggestions={suggestionsFrom(await listShows(user.id))} />
+      <ShowForm title="編輯這一場" action={saveShow.bind(null, show.id)} initial={initial} cancelHref={`/shows/${show.id}`} suggestions={suggestionsFrom(await listShows(user.id))}
+        photo={{ enabled: photosEnabled(), current: photoPath(show) }} canScan={scanEnabled()} />
     </main>
   );
 }

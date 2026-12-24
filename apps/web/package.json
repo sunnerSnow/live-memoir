@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@live-memoir/auth": "workspace:*",
     "@live-memoir/config": "workspace:*",
     "@live-memoir/core": "workspace:*",

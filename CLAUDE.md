@@ -7,7 +7,7 @@
 ```
 apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場、`/account` 改密碼。
                  頁面是 Server Component,狀態放在網址上;
-                 lib/shows.ts 是唯一碰 shows 表的地方
+                 lib/shows.ts 是唯一碰 shows 表的地方;lib/storage.ts 是唯一碰照片儲存空間的地方
 packages/core    業務邏輯(純函式,禁止 import 任何 IO 或 node: 模組,會被瀏覽器端 bundle)
 packages/db      Drizzle schema + migrations + 建帳號指令
 packages/auth    密碼雜湊(scrypt;只有 node 端會用,不可被 core 依賴)
@@ -22,14 +22,18 @@ db 與 core 共用的 enum(票券狀態)手動同步。
 
 1. **每一筆場次都屬於一個使用者。** 讀、改、刪 `shows` 一律經 `apps/web/lib/shows.ts`,
    而且一律帶 `user_id` 條件;頁面、server action、route handler 各自呼叫 `requireUser()`,
-   不能只靠外層 layout 擋。網址或表單帶來的 id 是使用者輸入
+   不能只靠外層 layout 擋。網址或表單帶來的 id 是使用者輸入。
+   唯一的例外是照片路由:它用 `getCurrentUser()`,沒登入回 404 而不是轉去登入頁(給 `<img>` 用的網址轉址沒有意義)
 2. 業務邏輯只寫在 `packages/core`;任何進資料庫的場次(表單、匯入)都先過 `parseShowInput`
 3. 登入失敗訊息不得分辨帳號是否存在;登入次數限制不得移除;密碼一律經 `packages/auth`
    雜湊後才進 DB,`password_hash` 為 NULL 的帳號不得登入(ADR-0002)
-4. 密鑰(SESSION_SECRET、之後的 AI 金鑰)只從環境變數讀,不得寫死、不得出現在 log、不得送到瀏覽器
+4. 密鑰(SESSION_SECRET、儲存空間金鑰、GEMINI_API_KEY)只從環境變數讀,不得寫死、不得出現在 log、不得送到瀏覽器
 5. 演出日期是 `YYYY-MM-DD` 字串,不轉成 Date;「今天」用 `todayIn(APP_TIME_ZONE)`
 6. 已套用的 migration 不可修改
 7. `packages/core/src/ticket.ts` 的 `hash` 不可改:改了所有既有票根的顏色與圖樣都會變
+8. **票根照片不公開。** 只從 `/shows/[id]/photo` 送出,而且先用 `getShow` 確認是本人的場次;
+   物件名稱由伺服器產生,不收使用者給的;只收 JPEG(core 的 `checkPhoto`)(ADR-0005)
+9. 辨識模型的回答是不可信的輸入:一律經 core 的 `readTicketScan`,而且只填進表單,不直接寫資料庫(ADR-0006)
 
 ## React
 
@@ -37,7 +41,7 @@ db 與 core 共用的 enum(票券狀態)手動同步。
 `Sky.tsx`(回憶錄的背景星塵)與 `(home)/GalaxyDust.tsx`(首頁的星系)同步 canvas 繪圖迴圈與視窗狀態;
 `memoir/MapView.tsx` 同步 Leaflet、點亮用的計時器與海岸線的下載。
 首頁的星星是 `<button>`,位置由伺服器用 core 的 `starLayout` 算好,不靠 Effect。星星太密時可以放大(級數是 core 的 `starZoomLevels`):放大後是瀏覽器原生的捲動視窗,捲動寫在事件處理裡,也不靠 Effect。篩選與檢視方式放在網址上,由伺服器重畫;
-表單不受控,用 `useActionState`。
+表單不受控,用 `useActionState`;選照片、拍票券都寫在事件處理裡(辨識填入後用 key 重新掛載欄位),沒有 Effect。
 
 ## 介面文字
 
@@ -46,7 +50,7 @@ db 與 core 共用的 enum(票券狀態)手動同步。
 ## 常用指令
 
 ```bash
-pnpm dev            # Next.js dev server(連 docker compose 的資料庫,port 5434)
+pnpm dev            # Next.js dev server(連 docker compose 的資料庫 port 5434、照片儲存空間 port 9094)
 pnpm typecheck      # 全 workspace 型別檢查
 pnpm test           # 全 workspace 測試(vitest)
 pnpm build          # production build

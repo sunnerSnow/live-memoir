@@ -45,6 +45,8 @@ export const shows = pgTable(
     merch: text("merch").notNull().default(""),
     status: text("status", { enum: ["wish", "lottery", "bought"] }),
     saleDate: date("sale_date", { mode: "string" }),
+    /** 票根照片在儲存空間裡的物件名稱;沒有照片是 NULL。照片本身不進資料庫(ADR-0005) */
+    photoKey: text("photo_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

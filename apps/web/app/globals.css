@@ -38,7 +38,7 @@ main:focus{outline:none}
 .btn.solid{background:#fff;color:var(--night);border-color:#fff}
 .btn.solid:hover{background:var(--star);border-color:var(--star)}
 .btn.danger:hover{border-color:var(--danger);color:var(--danger);background:transparent}
-.btn[disabled]{opacity:.5;cursor:default}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.5;cursor:default}
 .linkish{display:inline-flex;align-items:center;border:0;background:none;padding:0;color:var(--mute);font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:44px}
 .linkish:hover{color:#fff}
 
@@ -92,6 +92,10 @@ main:focus{outline:none}
 .tk-art.s4::before{width:92%;height:84%;right:-22%;top:-16%;border-radius:62% 38% 55% 45%/48% 60% 40% 52%;transform:rotate(-14deg)}
 .tk-art.s4::after{width:18%;aspect-ratio:1;left:12%;bottom:14%;background:#000;border-radius:50%}
 .tk-art b{position:absolute;inset:0;z-index:1;display:grid;place-items:center;font-weight:900;font-size:13cqw;line-height:1}
+/* 有照片時色塊圖樣照舊,照片像一張貼上去的相片:完整、原色、不裁形狀,只是微微歪一點 */
+.tk-art .ph{position:absolute;left:11%;top:12%;width:78%;height:76%;z-index:2;object-fit:cover;box-sizing:border-box;background:#fff;
+  border:.8cqw solid #fff;border-radius:.8cqw;box-shadow:0 .5cqw 1.6cqw rgba(0,0,0,.4);transform:rotate(-4deg)}
+.tk-art.s1 .ph,.tk-art.s3 .ph{transform:rotate(3.5deg)}
 .tk-main{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:0 3.5cqw}
 /* 票面主角是演出名稱:不截斷,放不下就換行,字多就縮小 */
 .tk-head{font-weight:900;font-size:clamp(17px,5.2cqw,36px);line-height:1.15;overflow-wrap:anywhere;margin-bottom:1cqw}
@@ -272,6 +276,14 @@ main:focus{outline:none}
 .field:focus-visible{outline:3px solid var(--star);outline-offset:1px}
 .field[aria-invalid="true"]{border-color:var(--danger)}
 textarea.field{resize:vertical}
+.fields{display:contents}
+.scan{background:var(--tray);border-radius:var(--r-m);padding:12px 14px;margin:10px 0 4px}
+.scan .scan-msg{margin:8px 0 0;font-size:14px;font-weight:700}
+.scan .scan-msg:empty{display:none}
+.photo-field{margin-top:14px;border-top:1px solid var(--rule);padding-top:12px}
+.photo-label{display:block;font-weight:700;font-size:15px}
+.photo-prev{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:var(--r-s);margin-top:10px;background:rgba(255,255,255,.07)}
+.photo-field .row{margin-top:10px;justify-content:flex-start}
 .err{display:block;color:var(--danger);font-size:13px;font-weight:700;margin-top:4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .more{margin-top:14px;border-top:1px solid var(--rule);padding-top:10px}

@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TICKET_STATUS_LABEL, dotted, merchOf, songsOf } from "@live-memoir/core";
+import { TICKET_STATUS_LABEL, dotted, merchOf, photoPath, songsOf } from "@live-memoir/core";
 import { requireUser } from "@/lib/auth";
 import { getShow } from "@/lib/shows";
 import { Ticket } from "../../../_components/Ticket";
 import { DeleteShow } from "./DeleteShow";
 import { SaveTicket } from "./SaveTicket";
 
-const NOTICES: Record<string, string> = { added: "已新增這一場。", saved: "已更新這一場。" };
+const NOTICES: Record<string, string> = {
+  added: "已新增這一場。", saved: "已更新這一場。",
+  nophoto: "這一場已經存好，但照片沒有傳上去。請按「編輯」再選一次照片。",
+};
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -65,7 +68,7 @@ export default async function ShowPage({ params, searchParams }: Props) {
         ) : null}
         <div className="row">
           <DeleteShow id={show.id} label={`${dotted(show.date)} ${artist}`} />
-          <SaveTicket show={{ date: show.date, artists: show.artists, title: show.title, venue: show.venue, city: show.city, seat: show.seat }} />
+          <SaveTicket show={{ date: show.date, artists: show.artists, title: show.title, venue: show.venue, city: show.city, seat: show.seat, photo: photoPath(show) }} />
           <Link className="btn" href={`/shows/${show.id}/edit`}>編輯</Link>
           <Link className="btn solid" href="/memoir">回票根牆</Link>
         </div>

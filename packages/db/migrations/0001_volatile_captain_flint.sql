@@ -1,0 +1,1 @@
+ALTER TABLE "shows" ADD COLUMN "photo_key" text;

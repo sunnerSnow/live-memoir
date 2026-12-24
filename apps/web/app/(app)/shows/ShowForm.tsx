@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useRef, useState, type ChangeEvent } from "react";
 import { TICKET_STATUSES, TICKET_STATUS_LABEL, type ShowField } from "@live-memoir/core";
 import type { ShowFormState } from "./actions";
+import { scanTicket } from "./scan";
+import { shrink } from "./shrink";
 
 type Props = {
   title: string;
@@ -12,17 +14,101 @@ type Props = {
   initial: Record<string, string>;
   cancelHref: string;
   suggestions: { artists: string[]; venues: string[]; cities: string[] };
+  /** 票根照片:`enabled` 是伺服器有沒有設定儲存空間,`current` 是編輯時現有照片的網址 */
+  photo: { enabled: boolean; current: string | null };
+  /** 伺服器有沒有設定辨識用的金鑰;沒有就不顯示「拍票券」 */
+  canScan: boolean;
 };
+
+type Picked = { blob: Blob; preview: string };
+/** 辨識填進來的值。`after` 記下當時的表單狀態:之後表單送出、伺服器回了新的狀態,就以伺服器回的為準 */
+type Filled = { values: Record<string, string>; after: ShowFormState; rev: number };
 
 const empty: ShowFormState = {};
 
 /**
  * 新增/編輯一場的表單。欄位不受控:值由瀏覽器管,送出後由 server action 驗證;
- * 驗證沒過時 action 把填過的值帶回來當 defaultValue,所以不用任何 state 也不會被清空。
+ * 驗證沒過時 action 把填過的值帶回來當 defaultValue,所以欄位本身不用 state 也不會被清空。
+ *
+ * 照片與「拍票券」是使用者按了才發生的事,都寫在事件處理裡,沒有 Effect:
+ * 選的照片先在瀏覽器縮小,留在 state 裡,送出時才塞進表單資料;
+ * 辨識回來的值和已經填的合併後當成新的 defaultValue,換 key 讓欄位重新掛載。
  */
-export function ShowForm({ title, action, initial, cancelHref, suggestions }: Props) {
+export function ShowForm({ title, action, initial, cancelHref, suggestions, photo, canScan }: Props) {
   const [state, formAction, pending] = useActionState(action, empty);
-  const value = (name: string) => state.values?.[name] ?? initial[name] ?? "";
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [removed, setRemoved] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [filled, setFilled] = useState<Filled | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanMessage, setScanMessage] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const scanInput = useRef<HTMLInputElement>(null);
+
+  const scanned = filled !== null && filled.after === state ? filled.values : undefined;
+  const value = (name: string) => scanned?.[name] ?? state.values?.[name] ?? initial[name] ?? "";
+  const shownPhoto = picked?.preview ?? (removed ? null : photo.current);
+
+  const submit = (data: FormData) => {
+    // 有新選的就換上(原本那張有沒有按過拿掉都一樣);沒有新選的、又拿掉了原本那張,才是拿掉
+    if (picked) data.set("photo", picked.blob, "photo.jpg");
+    else if (removed) data.set("photoRemove", "1");
+    formAction(data);
+  };
+
+  // 剛選的那張還沒存:拿掉它就回到原本的樣子(編輯時是原本的照片)。再按一次才是拿掉原本那張
+  const removePhoto = () => {
+    if (scanning) return;
+    if (picked) setPicked(null);
+    else setRemoved(true);
+  };
+
+  const pickPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      setPicked(await shrink(file, 1000, 0.82));
+      setPhotoError("");
+    } catch {
+      setPhotoError("這個檔案不是可以顯示的圖片，請換一張。");
+    }
+  };
+
+  const scan = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setScanning(true);
+    setScanMessage("正在讀票券…");
+    try {
+      const data = new FormData();
+      data.set("image", (await shrink(file, 1600, 0.85)).blob, "ticket.jpg");
+      const result = await scanTicket(data);
+      if (!result.ok) {
+        setScanMessage(result.message);
+        return;
+      }
+      // 已經填的留著,辨識讀到的蓋上去
+      const current: Record<string, string> = {};
+      if (form.current) for (const [key, v] of new FormData(form.current)) if (typeof v === "string") current[key] = v;
+      setFilled((prev) => ({ values: { ...current, ...result.values }, after: state, rev: (prev?.rev ?? 0) + 1 }));
+      // 票券照片順便當票根照片 —— 只在這一場還沒有照片的時候。已經有的(原本的,或剛剛自己選的)不去動它
+      const usePhoto = photo.enabled && shownPhoto === null;
+      if (usePhoto) {
+        // 辨識期間照片的按鈕是停用的,所以這裡看到的「還沒有照片」不會過期
+        setPicked(await shrink(file, 1000, 0.82));
+        setPhotoError("");
+      }
+      setScanMessage(`已填入 ${Object.keys(result.values).length} 個欄位，核對後再儲存。${usePhoto ? "這張照片會放在票根上，不要的話可以在下面拿掉。" : ""}`);
+    } catch {
+      setScanMessage("沒辦法讀這張照片，請確認網路後再試，或直接手動填。");
+    } finally {
+      setScanning(false);
+    }
+  };
+
   const error = (name: ShowField) => state.errors?.[name];
   const describe = (name: ShowField) => (error(name) ? { "aria-invalid": true, "aria-describedby": `err-${name}` } as const : {});
   const Err = ({ name }: { name: ShowField }) => (error(name) ? <span className="err" id={`err-${name}`}>{error(name)}</span> : null);
@@ -32,9 +118,22 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions }: Pr
   );
 
   return (
-    <form className="sheet form" action={formAction}>
+    <form className="sheet form" action={submit} ref={form}>
       <h1>{title}</h1>
       {state.message ? <p className="notice" role="alert">{state.message}</p> : null}
+
+      {canScan ? (
+        <div className="scan">
+          {/* 用 aria-disabled 而不是 disabled:disabled 會讓按鈕失去焦點,辨識完鍵盤使用者就不知道自己在哪 */}
+          <button type="button" className="btn" aria-disabled={scanning || pending} onClick={() => { if (!scanning && !pending) scanInput.current?.click(); }}>拍票券，自動填入</button>
+          <p className="scan-msg" role="status">{scanMessage}</p>
+          <p className="small">票券照片會送到 Google 的 Gemini 辨識。</p>
+          <input ref={scanInput} type="file" accept="image/*" hidden onChange={scan} aria-label="選一張票券照片來辨識" />
+        </div>
+      ) : null}
+
+      {/* key:辨識填入後換一組新的 defaultValue,要重新掛載欄位才會顯示 */}
+      <div className="fields" key={filled?.rev ?? 0}>
 
       <label>日期（必填）
         <input className="field" type="date" name="date" defaultValue={value("date")} required {...describe("date")} />
@@ -106,13 +205,29 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions }: Pr
         </label>
       </details>
 
+      </div>
+
+      {photo.enabled ? (
+        <div className="photo-field">
+          <span className="photo-label">票根照片</span>
+          {shownPhoto ? <img className="photo-prev" src={shownPhoto} alt="票根上的照片" /> : null}
+          <div className="row">
+            {shownPhoto ? <button type="button" className="btn" aria-disabled={scanning} onClick={removePhoto}>拿掉照片</button> : null}
+            <button type="button" className="btn" aria-disabled={scanning} onClick={() => { if (!scanning) photoInput.current?.click(); }}>{shownPhoto ? "換一張照片" : "加一張照片"}</button>
+          </div>
+          {photoError ? <span className="err" role="alert">{photoError}</span> : null}
+          <p className="small">照片會貼在票根左邊，按「儲存」後才會換上。備份檔不包含照片。</p>
+          <input ref={photoInput} type="file" accept="image/*" hidden onChange={pickPhoto} aria-label="選一張照片" />
+        </div>
+      ) : null}
+
       {list("dl-artists", suggestions.artists)}
       {list("dl-venues", suggestions.venues)}
       {list("dl-cities", suggestions.cities)}
 
       <div className="row">
         <Link className="btn" href={cancelHref}>取消</Link>
-        <button className="btn solid" disabled={pending}>{pending ? "儲存中…" : "儲存"}</button>
+        <button className="btn solid" disabled={pending || scanning}>{pending ? "儲存中…" : "儲存"}</button>
       </div>
     </form>
   );

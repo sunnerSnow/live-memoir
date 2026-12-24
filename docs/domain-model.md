@@ -22,11 +22,12 @@
 | setlist | 一行一首,開頭的編號會被忽略 |
 | merch | 一行一樣,行尾的數字當價格 |
 | status / sale_date | 票券計畫用 |
+| photo_key | 票根照片在儲存空間裡的物件名稱,沒有照片是 NULL。照片本身不在資料庫(ADR-0005) |
 
 驗證規則都在 `packages/core/src/show.ts` 的 `parseShowInput`,表單與匯入共用。
 
 ## 備份檔
 
-`{ "version": 1, "shows": [...] }`。匯入也吃原型的格式(直接是陣列,欄位叫 door/start/sale、
+`{ "version": 1, "shows": [...] }`。**不含照片。**匯入也吃原型的格式(直接是陣列,欄位叫 door/start/sale、
 狀態是中文)。匯入是「加進來」不是取代;同一天、同一組藝人、同一個演出名稱、同一個開演時間視為同一場而跳過。
 重複、格式不符、超過一次 2000 場上限而沒匯入的場數都會顯示出來(規則在 core 的 `planImport` / `importSummary`)。

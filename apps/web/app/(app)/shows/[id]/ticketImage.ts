@@ -9,7 +9,10 @@ import { dayOf, headlineSize, initial, monthOf, ticketColors, ticketHeadline, ti
  * 換行是自己算的,沒有瀏覽器的避頭尾,長標題的換行位置可能和畫面不同。
  */
 
-export type TicketShow = Pick<Show, "date" | "artists" | "title" | "venue" | "city" | "seat">;
+export type TicketShow = Pick<Show, "date" | "artists" | "title" | "venue" | "city" | "seat"> & {
+  /** 票根照片的網址(同站的 `/shows/[id]/photo`);沒有照片是 null */
+  photo?: string | null;
+};
 
 const W = 1600;
 const U = W / 100;
@@ -46,6 +49,53 @@ function clip(g: CanvasRenderingContext2D, text: string, width: number): string 
   return `${chars.join("")}…`;
 }
 
+type Corner = { x: number; y: number };
+
+/**
+ * 圓角矩形的路徑(四個角可以各自是橢圓角,順序:左上、右上、右下、左下)。
+ * 不用 canvas 內建的 `roundRect`:iOS 15 以前的 Safari 沒有,會整張圖畫不出來。
+ */
+function roundedRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number | readonly [Corner, Corner, Corner, Corner]) {
+  const same = typeof radius === "number" ? { x: radius, y: radius } : null;
+  const [tl, tr, br, bl] = same ? [same, same, same, same] : (radius as readonly [Corner, Corner, Corner, Corner]);
+  g.moveTo(x + tl.x, y);
+  g.lineTo(x + w - tr.x, y);
+  g.ellipse(x + w - tr.x, y + tr.y, tr.x, tr.y, 0, -Math.PI / 2, 0);
+  g.lineTo(x + w, y + h - br.y);
+  g.ellipse(x + w - br.x, y + h - br.y, br.x, br.y, 0, 0, Math.PI / 2);
+  g.lineTo(x + bl.x, y + h);
+  g.ellipse(x + bl.x, y + h - bl.y, bl.x, bl.y, 0, Math.PI / 2, Math.PI);
+  g.lineTo(x, y + tl.y);
+  g.ellipse(x + tl.x, y + tl.y, tl.x, tl.y, 0, Math.PI, Math.PI * 1.5);
+  g.closePath();
+}
+
+/** 貼在色塊上的照片,對應 globals.css 的 .tk-art .ph:白邊、微微歪、等比例填滿(多的裁掉) */
+function drawPhoto(g: CanvasRenderingContext2D, variant: number, img: HTMLImageElement) {
+  const AW = 25 * U, AH = H;
+  const w = 0.78 * AW, h = 0.76 * AH, border = 0.8 * U;
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, AW, AH);
+  g.clip();
+  g.translate(0.11 * AW + w / 2, 0.12 * AH + h / 2);
+  g.rotate(((variant === 1 || variant === 3 ? 3.5 : -4) * Math.PI) / 180);
+  g.save();
+  g.shadowColor = "rgba(0,0,0,.4)";
+  g.shadowBlur = 1.6 * U;
+  g.shadowOffsetY = 0.5 * U;
+  g.fillStyle = "#fff";
+  g.beginPath();
+  roundedRect(g, -w / 2, -h / 2, w, h, 0.8 * U);
+  g.fill();
+  g.restore();
+  const iw = w - border * 2, ih = h - border * 2;
+  const k = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+  const sw = iw / k, sh = ih / k;
+  g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, -iw / 2, -ih / 2, iw, ih);
+  g.restore();
+}
+
 /** 左邊色塊的五種圖樣,對應 globals.css 的 .tk-art.s0 到 .s4 */
 function drawArt(g: CanvasRenderingContext2D, variant: number, a: string, b: string) {
   const AW = 25 * U, AH = H;
@@ -79,7 +129,7 @@ function drawArt(g: CanvasRenderingContext2D, variant: number, a: string, b: str
     g.translate(0.3 * AW + w / 2, -0.16 * AH + h / 2);
     g.rotate((-14 * Math.PI) / 180);
     g.beginPath();
-    g.roundRect(-w / 2, -h / 2, w, h, [
+    roundedRect(g, -w / 2, -h / 2, w, h, [
       { x: 0.62 * w, y: 0.48 * h }, { x: 0.38 * w, y: 0.6 * h }, { x: 0.55 * w, y: 0.4 * h }, { x: 0.45 * w, y: 0.52 * h },
     ]);
     g.fill();
@@ -90,7 +140,7 @@ function drawArt(g: CanvasRenderingContext2D, variant: number, a: string, b: str
   g.restore();
 }
 
-function drawTicket(show: TicketShow): HTMLCanvasElement {
+function drawTicket(show: TicketShow, photo: HTMLImageElement | null): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -102,17 +152,19 @@ function drawTicket(show: TicketShow): HTMLCanvasElement {
 
   g.save();
   g.beginPath();
-  g.roundRect(0, 0, W, H, 3.2 * U);
+  roundedRect(g, 0, 0, W, H, 3.2 * U);
   g.clip();
   g.fillStyle = a;
   g.fillRect(0, 0, W, H);
-  drawArt(g, ticketVariant(artist, show.date), a, b);
+  const variant = ticketVariant(artist, show.date);
+  drawArt(g, variant, a, b);
 
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillStyle = "#000";
   g.font = font(900, 13 * U);
   g.fillText(initial(artist), 12.5 * U, H / 2 + 0.4 * U);
+  if (photo) drawPhoto(g, variant, photo);
 
   // 右邊的日期聯
   g.fillStyle = "#fff";
@@ -176,7 +228,15 @@ export async function ticketPng(show: TicketShow): Promise<Blob> {
   const text = [ticketHeadline(show), show.venue, show.city, show.seat, initial(show.artists[0] ?? ""), "0123456789月…"].join("");
   await Promise.all([500, 700, 900].map((weight) => document.fonts.load(font(weight, 16), text))).catch(() => undefined);
 
-  const ticket = drawTicket(show);
+  // 有照片就先載進來。照片和頁面同一個網站,畫上 canvas 之後還是可以匯出;載不到就丟錯,讓按鈕顯示「存不了」
+  let photo: HTMLImageElement | null = null;
+  if (show.photo) {
+    photo = new Image();
+    photo.src = show.photo;
+    await photo.decode();
+  }
+
+  const ticket = drawTicket(show, photo);
   const out = document.createElement("canvas");
   out.width = W + MARGIN * 2;
   out.height = H + MARGIN * 2;

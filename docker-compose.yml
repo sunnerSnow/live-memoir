@@ -19,5 +19,20 @@ services:
       timeout: 3s
       retries: 10
 
+  # 本機開發用的照片儲存空間(模擬 S3;正式環境用 Cloudflare R2,見 ADR-0005)。任何金鑰都收
+  photos:
+    image: adobe/s3mock:4.7.0
+    container_name: live-memoir-photos
+    restart: unless-stopped
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: live-memoir
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /data
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    ports:
+      - "127.0.0.1:9094:9090"
+    volumes:
+      - photodata:/data
+
 volumes:
   pgdata:
+  photodata:
