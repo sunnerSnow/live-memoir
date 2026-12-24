@@ -39,6 +39,8 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
   const [picked, setPicked] = useState<Picked | null>(null);
   const [removed, setRemoved] = useState(false);
   const [photoError, setPhotoError] = useState("");
+  /** 選的照片正在縮小(大圖在慢的手機上要一兩秒);這時先不讓儲存,不然照片會來不及跟上 */
+  const [shrinking, setShrinking] = useState(false);
   const [filled, setFilled] = useState<Filled | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState("");
@@ -58,8 +60,10 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
   };
 
   // 剛選的那張還沒存:拿掉它就回到原本的樣子(編輯時是原本的照片)。再按一次才是拿掉原本那張
+  // 辨識或縮圖進行中,照片的兩個按鈕都先不能按:不然前一張還在處理又選了一張,最後留下哪張說不準
+  const photoBusy = scanning || shrinking;
   const removePhoto = () => {
-    if (scanning) return;
+    if (photoBusy) return;
     if (picked) setPicked(null);
     else setRemoved(true);
   };
@@ -68,11 +72,14 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    setShrinking(true);
     try {
       setPicked(await shrink(file, 1000, 0.82));
       setPhotoError("");
     } catch {
       setPhotoError("這個檔案不是可以顯示的圖片，請換一張。");
+    } finally {
+      setShrinking(false);
     }
   };
 
@@ -212,8 +219,8 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
           <span className="photo-label">票根照片</span>
           {shownPhoto ? <img className="photo-prev" src={shownPhoto} alt="票根上的照片" /> : null}
           <div className="row">
-            {shownPhoto ? <button type="button" className="btn" aria-disabled={scanning} onClick={removePhoto}>拿掉照片</button> : null}
-            <button type="button" className="btn" aria-disabled={scanning} onClick={() => { if (!scanning) photoInput.current?.click(); }}>{shownPhoto ? "換一張照片" : "加一張照片"}</button>
+            {shownPhoto ? <button type="button" className="btn" aria-disabled={photoBusy} onClick={removePhoto}>拿掉照片</button> : null}
+            <button type="button" className="btn" aria-disabled={photoBusy} onClick={() => { if (!photoBusy) photoInput.current?.click(); }}>{shownPhoto ? "換一張照片" : "加一張照片"}</button>
           </div>
           {photoError ? <span className="err" role="alert">{photoError}</span> : null}
           <p className="small">照片會貼在票根左邊，按「儲存」後才會換上。備份檔不包含照片。</p>
@@ -227,7 +234,7 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, phot
 
       <div className="row">
         <Link className="btn" href={cancelHref}>取消</Link>
-        <button className="btn solid" disabled={pending || scanning}>{pending ? "儲存中…" : "儲存"}</button>
+        <button className="btn solid" disabled={pending || scanning || shrinking}>{pending ? "儲存中…" : shrinking ? "照片處理中…" : "儲存"}</button>
       </div>
     </form>
   );

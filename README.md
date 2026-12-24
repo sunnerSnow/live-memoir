@@ -8,7 +8,7 @@
 
 ```bash
 cp .env.example .env          # 正式環境要換掉 SESSION_SECRET
-docker compose up -d          # 本機資料庫,host port 5434
+docker compose up -d          # 本機資料庫(host port 5434)與照片儲存空間(host port 9094)
 pnpm install
 pnpm db:migrate
 pnpm user:password --email you@example.com --name 你的名字   # 建帳號,密碼只印一次
@@ -16,6 +16,47 @@ pnpm dev                      # http://localhost:3000
 ```
 
 要幫朋友開帳號、或忘記密碼,都是再跑一次 `pnpm user:password`。
+
+兩個選用的功能靠環境變數開關,沒填就不會出現在畫面上(寫法見 `.env.example`):
+
+- **票根照片**:`S3_ENDPOINT`、`S3_BUCKET`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`。
+  `.env.example` 的預設值連的是 docker compose 的本機儲存空間;`.env` 是舊的話要自己補上這四行。
+- **拍票券,自動填入**:`GEMINI_API_KEY`(到 Google AI Studio 申請)。票券照片會送到 Google 辨識。
+
+## 部署(Vercel)
+
+還沒實際部署過,以下是照程式的需求列的步驟。順序有意義:資料庫要先準備好,Vercel 一匯入就會開始部署。
+
+1. **資料庫**:準備一個 PostgreSQL(其他專案用 Neon)。Neon 會給兩種連線字串:
+   帶 `-pooler` 的(有連線池)給網站用;不帶的(直連)給下面的 migration 和建帳號指令用。
+2. **套 migration、建帳號**(在自己電腦上,用**直連**的連線字串)。連線字串裡有 `&`,一定要用引號包起來,
+   不然指令會被切成兩段、改到本機的資料庫去:
+
+   ```bash
+   # bash
+   DATABASE_URL='<直連的連線字串>' pnpm --filter @live-memoir/db migrate
+   DATABASE_URL='<直連的連線字串>' pnpm --filter @live-memoir/db user:password --email you@example.com --name 你的名字
+   ```
+
+   ```powershell
+   # PowerShell:變數會留在這個視窗裡,做完一定要清掉,不然之後在同一個視窗跑 pnpm dev、pnpm db:migrate 都會連到正式資料庫
+   $env:DATABASE_URL = '<直連的連線字串>'
+   pnpm --filter @live-memoir/db migrate
+   pnpm --filter @live-memoir/db user:password --email you@example.com --name 你的名字
+   Remove-Item Env:DATABASE_URL
+   ```
+
+3. **照片儲存空間**(要用照片才需要):在 Cloudflare R2 建一個 bucket,**不要開公開存取**,
+   再建一組只能讀寫這個 bucket 的 API token。
+4. **Vercel 專案**:匯入這個 repo,Root Directory 選 `apps/web`,Framework 選 Next.js。
+   **在匯入的畫面就把環境變數填好**(Production),不然第一次部署會失敗:
+   - `DATABASE_URL`:帶 `-pooler` 的那一個
+   - `SESSION_SECRET`:隨機值,產生方式見 `.env.example`。**不要設 `ALLOW_EXAMPLE_SESSION_SECRET`**
+   - 要用照片:`S3_ENDPOINT`(`https://<帳號 ID>.r2.cloudflarestorage.com`)、`S3_BUCKET`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`
+   - 要用拍票券:`GEMINI_API_KEY`
+5. 部署後實測一次:登入、新增一場、上傳照片、拍一張票券。R2 和 Gemini 都只在本機用替身測過。
+
+之後每次 schema 有變,**先套 migration(第 2 步的第一行指令),再讓 Vercel 部署新程式**:程式會讀新欄位,順序反了頁面會壞。
 
 ## 結構
 

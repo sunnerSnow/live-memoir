@@ -228,12 +228,13 @@ export async function ticketPng(show: TicketShow): Promise<Blob> {
   const text = [ticketHeadline(show), show.venue, show.city, show.seat, initial(show.artists[0] ?? ""), "0123456789月…"].join("");
   await Promise.all([500, 700, 900].map((weight) => document.fonts.load(font(weight, 16), text))).catch(() => undefined);
 
-  // 有照片就先載進來。照片和頁面同一個網站,畫上 canvas 之後還是可以匯出;載不到就丟錯,讓按鈕顯示「存不了」
+  // 有照片就先載進來。照片和頁面同一個網站,畫上 canvas 之後還是可以匯出。
+  // 載不到(儲存空間故障、檔案不見)就畫沒有照片的版本,和畫面上的票根一樣,不讓整張圖存不了
   let photo: HTMLImageElement | null = null;
   if (show.photo) {
-    photo = new Image();
-    photo.src = show.photo;
-    await photo.decode();
+    const img = new Image();
+    img.src = show.photo;
+    photo = await img.decode().then(() => img, () => null);
   }
 
   const ticket = drawTicket(show, photo);
