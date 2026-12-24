@@ -45,7 +45,7 @@ export async function removeShow(id: string): Promise<void> {
   const user = await requireUser();
   await deleteShow(user.id, id);
   revalidatePath("/", "layout");
-  redirect("/?done=deleted");
+  redirect("/memoir?done=deleted");
 }
 
 /**
@@ -67,5 +67,5 @@ export async function importBackup(json: string): Promise<{ error: string } | vo
 
   await createShows(user.id, fresh);
   revalidatePath("/", "layout");
-  redirect(`/?imported=${fresh.length}&dup=${duplicates}&rep=${repeated}&invalid=${invalid}&over=${overLimit}`);
+  redirect(`/memoir?imported=${fresh.length}&dup=${duplicates}&rep=${repeated}&invalid=${invalid}&over=${overLimit}`);
 }

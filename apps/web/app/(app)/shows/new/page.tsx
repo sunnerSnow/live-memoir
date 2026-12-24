@@ -10,7 +10,7 @@ export default async function NewShowPage() {
   const user = await requireUser();
   return (
     <main id="main" tabIndex={-1}>
-      <ShowForm title="新增一場" action={saveShow.bind(null, null)} initial={{}} cancelHref="/" suggestions={suggestionsFrom(await listShows(user.id))} />
+      <ShowForm title="新增一場" action={saveShow.bind(null, null)} initial={{}} cancelHref="/memoir" suggestions={suggestionsFrom(await listShows(user.id))} />
     </main>
   );
 }

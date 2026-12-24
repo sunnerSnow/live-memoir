@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { applyFilters, filterOptions, importSummary, splitByToday, todayIn, type Filters as FilterValues } from "@live-memoir/core";
+import { applyFilters, filterOptions, importSummary, mapPlan, splitByToday, todayIn, type Filters as FilterValues } from "@live-memoir/core";
 import { requireUser } from "@/lib/auth";
 import { APP_TIME_ZONE } from "@/lib/env";
 import { listShows } from "@/lib/shows";
-import { logout } from "../login/actions";
+import { logout } from "../../login/actions";
 import { Filters } from "./Filters";
 import { memoirHref } from "./href";
 import { ImportBackup } from "./ImportBackup";
+import { MapView } from "./MapView";
 import { Months, Plan, Stats, Wall } from "./views";
 
-const VIEWS = [["wall", "票根牆"], ["time", "月份"], ["stats", "統計"], ["plan", "計畫"]] as const;
+const VIEWS = [["wall", "票根牆"], ["map", "地圖"], ["time", "月份"], ["stats", "統計"], ["plan", "計畫"]] as const;
 type View = (typeof VIEWS)[number][0];
 
 const NOTICES: Record<string, string> = {
@@ -38,6 +39,9 @@ export default async function MemoirPage({ searchParams }: { searchParams: Searc
   const today = todayIn(APP_TIME_ZONE);
   const { past, upcoming } = splitByToday(all, today);
   const shown = applyFilters(past, filters);
+
+  // 地圖只在地圖分頁才算
+  const plan = view === "map" ? mapPlan(shown) : null;
 
   const count =
     view === "plan" ? `計畫中 ${upcoming.length} 場`
@@ -72,6 +76,21 @@ export default async function MemoirPage({ searchParams }: { searchParams: Searc
           <p className="empty-state">你的場次都還沒到。<br />到「計畫」看倒數。</p>
         ) : shown.length === 0 ? (
           <p className="empty-state">這個條件下沒有場次。<br />按「清除篩選」看全部。</p>
+        ) : view === "map" && plan ? (
+          <>
+            {plan.cities.length > 0 ? (
+              <MapView
+                cities={plan.cities}
+                steps={plan.steps}
+                hrefs={Object.fromEntries(plan.cities.map((c) => [c.name, memoirHref("map", { ...filters, city: c.name })]))}
+              />
+            ) : null}
+            <p className="hint left">
+              {plan.cities.length > 0 ? "點一個城市，只看那裡的場次。" : "這些場次沒有可以放上地圖的城市。在場次裡填上城市（例如 台北、東京），它就會出現在這裡。"}
+              {plan.lost.length > 0 ? ` 還放不上地圖的城市：${plan.lost.join("、")}。` : ""}
+            </p>
+            <Wall shows={shown} />
+          </>
         ) : view === "time" ? <Months shows={shown} />
           : view === "stats" ? <Stats shows={shown} />
           : <Wall shows={shown} />}

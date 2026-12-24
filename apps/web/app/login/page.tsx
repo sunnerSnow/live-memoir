@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { Brand } from "../_components/Brand";
+import { Sky } from "../_components/Sky";
 import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "登入｜現場回憶錄" };
@@ -8,6 +9,8 @@ export const metadata = { title: "登入｜現場回憶錄" };
 export default async function LoginPage() {
   if (await getCurrentUser()) redirect("/");
   return (
+    <>
+    <Sky />
     <main className="login" id="main" tabIndex={-1}>
       <div className="sheet">
         <Brand />
@@ -16,5 +19,6 @@ export default async function LoginPage() {
         <LoginForm />
       </div>
     </main>
+    </>
   );
 }

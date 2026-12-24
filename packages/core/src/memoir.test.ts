@@ -83,6 +83,11 @@ describe("統計", () => {
     expect(s.songs[0]).toEqual(["退潮", 2]);
     expect(s.spend).toBe(3400);
   });
+
+  it("同一個城市的不同寫法算同一個", () => {
+    const s = summarize([show("2020-01-01", "甲", "台北"), show("2020-02-01", "乙", "臺北市"), show("2020-03-01", "丙", "Taipei")]);
+    expect(s.cities).toEqual([["台北", 3]]);
+  });
 });
 
 describe("月份表", () => {

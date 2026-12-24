@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Sky } from "./_components/Sky";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,7 +22,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <a className="skip" href="#main">跳到內容</a>
-        <Sky />
         {children}
       </body>
     </html>

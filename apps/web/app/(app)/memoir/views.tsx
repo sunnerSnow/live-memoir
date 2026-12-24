@@ -3,7 +3,7 @@ import Link from "next/link";
 import {
   TICKET_STATUS_LABEL, calendarYears, dayOf, daysBetween, dotted, hash, initial, monthOf, summarize, type Show,
 } from "@live-memoir/core";
-import { Ticket, artistColors } from "../_components/Ticket";
+import { Ticket, artistColors } from "../../_components/Ticket";
 import { memoirHref } from "./href";
 
 const stagger = (i: number, max = 24) => ({ "--i": Math.min(i, max) }) as CSSProperties;

@@ -2,6 +2,7 @@
  * 從一疊場次算出回憶錄各個畫面要的東西(純函式):篩選、統計、月份表、倒數。
  * 輸入的場次一律假設已依日期由舊到新排好。
  */
+import { cityName } from "./city";
 import type { Show } from "./show";
 
 type Dated = Pick<Show, "date">;
@@ -51,7 +52,7 @@ export function applyFilters<T extends Pick<Show, "date" | "artists" | "city">>(
     (s) =>
       (!f.year || s.date.startsWith(`${f.year}-`)) &&
       (!f.artist || s.artists.includes(f.artist)) &&
-      (!f.city || s.city === f.city),
+      (!f.city || cityName(s.city) === cityName(f.city)),
   );
 }
 
@@ -60,7 +61,7 @@ export function filterOptions(shows: readonly Pick<Show, "date" | "artists" | "c
   return {
     years: tally(shows.map((s) => s.date.slice(0, 4))).sort((a, b) => b[0].localeCompare(a[0])),
     artists: tally(shows.flatMap((s) => s.artists)),
-    cities: tally(shows.map((s) => s.city)),
+    cities: tally(shows.map((s) => cityName(s.city))),
   };
 }
 
@@ -124,7 +125,7 @@ export function summarize(shows: readonly Pick<Show, "date" | "artists" | "venue
     shows: shows.length,
     artists: tally(shows.flatMap((s) => s.artists)),
     venues: tally(shows.map((s) => s.venue)),
-    cities: tally(shows.map((s) => s.city)),
+    cities: tally(shows.map((s) => cityName(s.city))),
     years: tally(shows.map((s) => s.date.slice(0, 4))).sort((a, b) => a[0].localeCompare(b[0])),
     songs: tally(shows.flatMap((s) => songsOf(s.setlist))),
     spend: shows.reduce((sum, s) => sum + (s.price ?? 0) + merchOf(s.merch).reduce((m, x) => m + x.price, 0), 0),

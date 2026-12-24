@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { importBackup } from "./shows/actions";
+import { importBackup } from "../shows/actions";
 
 /**
  * 匯入備份檔。檔案在瀏覽器裡先讀成 JSON、拿掉照片(原型的備份把照片整張存在裡面,

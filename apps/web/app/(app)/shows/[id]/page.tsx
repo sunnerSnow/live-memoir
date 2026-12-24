@@ -65,7 +65,7 @@ export default async function ShowPage({ params, searchParams }: Props) {
         <div className="row">
           <DeleteShow id={show.id} label={`${dotted(show.date)} ${artist}`} />
           <Link className="btn" href={`/shows/${show.id}/edit`}>編輯</Link>
-          <Link className="btn solid" href="/">回票根牆</Link>
+          <Link className="btn solid" href="/memoir">回票根牆</Link>
         </div>
       </article>
     </main>

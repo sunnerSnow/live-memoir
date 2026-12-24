@@ -9,7 +9,7 @@ export function Brand({ href }: { href?: string }) {
     </>
   );
   return href ? (
-    <Link className="logo" href={href} aria-label="現場回憶錄，回到票根牆">{mark}</Link>
+    <Link className="logo" href={href} aria-label="現場回憶錄，回到星空首頁">{mark}</Link>
   ) : (
     <span className="logo">{mark}</span>
   );

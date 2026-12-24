@@ -1,11 +1,12 @@
 # live-memoir — AI Agent 工作規範
 
-現場回憶錄:記錄去過與想去的演唱會,畫成票根牆、月份、統計、倒數。自己和朋友用。
+現場回憶錄:記錄去過與想去的演唱會,畫成星空首頁、票根牆、地圖、月份、統計、倒數。自己和朋友用。
 
 ## 架構地圖
 
 ```
-apps/web         Next.js 15(App Router)。頁面是 Server Component,狀態放在網址上;
+apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場。
+                 頁面是 Server Component,狀態放在網址上;
                  lib/shows.ts 是唯一碰 shows 表的地方
 packages/core    業務邏輯(純函式,禁止 import 任何 IO 或 node: 模組,會被瀏覽器端 bundle)
 packages/db      Drizzle schema + migrations + 建帳號指令
@@ -32,8 +33,10 @@ db 與 core 共用的 enum(票券狀態)手動同步。
 
 ## React
 
-遵守 react-effect-guard:預設不用 useEffect。目前唯一的 Effect 是 `Sky.tsx` 的背景星塵
-(同步 canvas 繪圖迴圈與視窗狀態,有 cleanup)。篩選與檢視方式放在網址上,由伺服器重畫;
+遵守 react-effect-guard:預設不用 useEffect。目前只有三個 Effect,都是同步 React 以外的東西、都有 cleanup:
+`Sky.tsx`(回憶錄的背景星塵)與 `(home)/GalaxyDust.tsx`(首頁的星系)同步 canvas 繪圖迴圈與視窗狀態;
+`memoir/MapView.tsx` 同步 Leaflet、點亮用的計時器與海岸線的下載。
+首頁的星星是 `<button>`,位置由伺服器用 core 的 `starLayout` 算好,不靠 Effect。星星太密時可以放大(級數是 core 的 `starZoomLevels`):放大後是瀏覽器原生的捲動視窗,捲動寫在事件處理裡,也不靠 Effect。篩選與檢視方式放在網址上,由伺服器重畫;
 表單不受控,用 `useActionState`。
 
 ## 介面文字
