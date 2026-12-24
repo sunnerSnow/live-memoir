@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { applyFilters, filterOptions, importSummary, mapPlan, splitByToday, todayIn, type Filters as FilterValues } from "@live-memoir/core";
+import { applyFilters, cityName, filterOptions, importSummary, mapPlan, splitByToday, todayIn, type Filters as FilterValues } from "@live-memoir/core";
 import { requireUser } from "@/lib/auth";
 import { APP_TIME_ZONE } from "@/lib/env";
 import { listShows } from "@/lib/shows";
@@ -26,7 +26,7 @@ export default async function MemoirPage({ searchParams }: { searchParams: Searc
   const one = (key: string) => (typeof sp[key] === "string" ? (sp[key] as string) : "");
 
   const view: View = VIEWS.some(([v]) => v === one("v")) ? (one("v") as View) : "wall";
-  const filters: FilterValues = { year: one("year"), artist: one("artist"), city: one("city") };
+  const filters: FilterValues = { year: one("year"), artist: one("artist"), city: cityName(one("city")) };
   // 網址上的數字是使用者可改的:只收小的非負整數,其他一律當 0
   const num = (key: string) => (/^\d{1,5}$/.test(one(key)) ? Number(one(key)) : 0);
   const imported = num("imported") > 0

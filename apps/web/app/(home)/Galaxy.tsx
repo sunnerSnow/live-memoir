@@ -53,6 +53,8 @@ export function Galaxy({ stars, stagger, zooms }: { stars: Star[]; stagger: numb
   };
 
   const zoomTo = (next: number) => {
+    // 到頂或到底的按鈕只標成 aria-disabled(真的 disabled 會讓鍵盤焦點掉到頁面上),所以這裡自己擋
+    if (next < 0 || next >= zooms.length) return;
     const el = scroller.current;
     const size = stage.current?.clientWidth ?? 0;
     const picked = stars.find((s) => s.id === open);
@@ -155,8 +157,8 @@ export function Galaxy({ stars, stagger, zooms }: { stars: Star[]; stagger: numb
       </div>
       {zooms.length > 1 ? (
         <div className="sky-zoom" role="group" aria-label="星空的大小">
-          <button type="button" aria-label="縮小星空" disabled={level === 0} onClick={() => zoomTo(level - 1)}>－</button>
-          <button type="button" aria-label="放大星空" disabled={level === zooms.length - 1} onClick={() => zoomTo(level + 1)}>＋</button>
+          <button type="button" aria-label="縮小星空" aria-disabled={level === 0} onClick={() => zoomTo(level - 1)}>－</button>
+          <button type="button" aria-label="放大星空" aria-disabled={level === zooms.length - 1} onClick={() => zoomTo(level + 1)}>＋</button>
         </div>
       ) : null}
     </div>

@@ -177,6 +177,7 @@ main:focus{outline:none}
 .leaflet-dots-pane{z-index:350;pointer-events:none}
 .mapcap{position:absolute;left:18px;bottom:26px;max-width:calc(100% - 36px);z-index:500;margin:0;pointer-events:none;
   font-weight:800;font-size:clamp(16px,2.3vw,24px);line-height:1.3;text-shadow:0 1px 10px #000,0 0 2px #000;overflow-wrap:anywhere}
+.mapcap:focus{outline:none}
 .mapcap small{display:block;font-family:var(--serif);font-size:.8em;font-weight:700;letter-spacing:.04em;opacity:.8}
 .replay{position:absolute;right:14px;top:14px;z-index:500;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.55);color:#fff;
   border-radius:999px;padding:8px 18px;font-weight:700;font-size:15px;min-height:44px}
@@ -217,8 +218,8 @@ main:focus{outline:none}
    這樣最小的舞台(250px)上按鈕也不會壓到星星的點擊範圍 */
 .sky-zoom button{position:absolute;z-index:6;right:-10px;pointer-events:auto;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(4,10,51,.85);color:#fff;font-size:20px;font-weight:700;line-height:1;display:grid;place-items:center}
 .sky-zoom button:first-child{bottom:-10px}.sky-zoom button:last-child{top:-10px}
-.sky-zoom button:hover:not(:disabled){background:#fff;color:var(--night)}
-.sky-zoom button:disabled{opacity:.35}
+.sky-zoom button:hover:not([aria-disabled="true"]){background:#fff;color:var(--night)}
+.sky-zoom button[aria-disabled="true"]{opacity:.35;cursor:default}
 .sky-zoom button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .star-backdrop{position:fixed;inset:0;border:0;background:none;padding:0;pointer-events:auto;cursor:default}
 /* 點得到的範圍最大 44px;星星靠得近時跟著縮小(最小 24px),免得互相蓋住。

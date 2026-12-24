@@ -36,11 +36,14 @@ export function GalaxyDust() {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
     let W = 0, H = 0, D = 1, frame = 0;
+    // 開場動畫從這個元件第一次畫的時候起算,不是從整頁載入起算:從回憶錄點 Logo 回來也會再聚攏一次
+    let t0 = -1;
     let mx = 0, my = 0, tx = 0, ty = 0;
 
     const draw = (ms: number) => {
       frame = 0;
-      const t = still ? 99 : ms / 1000;
+      if (t0 < 0) t0 = ms;
+      const t = still ? 99 : (ms - t0) / 1000;
       mx += (tx - mx) * 0.04;
       my += (ty - my) * 0.04;
       g.setTransform(D, 0, 0, D, 0, 0);

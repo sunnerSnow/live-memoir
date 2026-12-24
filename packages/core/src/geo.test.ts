@@ -21,6 +21,9 @@ describe("城市座標", () => {
     expect(cityName("Taipei")).toBe("台北");
     expect(cityName("横浜")).toBe("橫濱");
     expect(cityName("新北")).toBe("新北");
+    // 台北縣是現在的新北,不能因為去掉「縣」就算進台北
+    expect(cityName("臺北縣")).toBe("新北");
+    expect(cityName("台北縣")).toBe("新北");
     expect(cityName(" 某個小鎮 ")).toBe("某個小鎮");
     expect(cityName("臺西")).toBe("台西");
     expect(cityName("臺東縣")).toBe("台東");

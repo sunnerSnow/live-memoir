@@ -53,7 +53,11 @@ export function MapView({ cities, steps, hrefs }: Props) {
       const L = (await import("leaflet")).default;
       const el = box.current;
       if (cancelled || !el || cities.length === 0) return;
-      if (replay.current) replay.current.hidden = true;
+      if (replay.current) {
+        // 按鈕要藏起來了:焦點還在它身上的話先移到說明文字,不然鍵盤使用者會被丟回頁面開頭
+        if (document.activeElement === replay.current) caption.current?.focus();
+        replay.current.hidden = true;
+      }
       caption.current?.replaceChildren();
 
       // minZoom 0、zoomSnap 0.5:手機寬度要縮到整個世界那麼小,才裝得下跨洲的組合(台北加洛杉磯)
@@ -197,6 +201,8 @@ export function MapView({ cities, steps, hrefs }: Props) {
       };
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         finish();
+        // 沒有動畫可以重播,就不放「再點亮一次」
+        if (replay.current) replay.current.hidden = true;
         return;
       }
       let i = 0;
@@ -238,7 +244,7 @@ export function MapView({ cities, steps, hrefs }: Props) {
   return (
     <div className="mapwrap">
       <div ref={box} className="map" />
-      <p ref={caption} className="mapcap" aria-live="off" />
+      <p ref={caption} className="mapcap" aria-live="off" tabIndex={-1} />
       <button ref={replay} type="button" className="replay" hidden onClick={() => setRound((n) => n + 1)}>再點亮一次</button>
     </div>
   );
