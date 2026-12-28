@@ -115,7 +115,10 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, plac
       // 已經填的留著,辨識讀到的蓋上去;國家跟著讀到的城市走(規則在 core 的 mergeScan)
       const current: Record<string, string> = {};
       if (form.current) for (const [key, v] of new FormData(form.current)) if (typeof v === "string") current[key] = v;
-      const merged = mergeScan(current, result.values);
+      // 開場時間表單上沒有欄位,讀到了也不填:看不到的東西不該跟著存進去
+      const read = { ...result.values };
+      delete read.doorTime;
+      const merged = mergeScan(current, read);
       setFilled((prev) => ({ values: merged, after: state, rev: (prev?.rev ?? 0) + 1 }));
       // 票券照片順便當票根照片 —— 只在這一場還沒有照片的時候。已經有的(原本的,或剛剛自己選的)不去動它
       const usePhoto = photo.enabled && shownPhoto === null;
@@ -180,16 +183,12 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, plac
         <input className="field" name="seat" placeholder="可以不填" defaultValue={value("seat")} autoComplete="off" {...describe("seat")} />
         <Err name="seat" />
       </label>
-      <div className="two">
-        <label>開場時間
-          <input className="field" type="time" name="doorTime" defaultValue={value("doorTime")} {...describe("doorTime")} />
-          <Err name="doorTime" />
-        </label>
-        <label>開演時間
-          <input className="field" type="time" name="startTime" defaultValue={value("startTime")} {...describe("startTime")} />
-          <Err name="startTime" />
-        </label>
-      </div>
+      <label>開演時間
+        <input className="field" type="time" name="startTime" defaultValue={value("startTime")} {...describe("startTime")} />
+        <Err name="startTime" />
+      </label>
+      {/* 表單只留開演時間。以前填過開場時間的場次,編輯時原樣帶著,不會被清掉 */}
+      <input type="hidden" name="doorTime" value={value("doorTime")} />
       <label>票價
         <input className="field" name="price" inputMode="numeric" placeholder="只填數字，可以不填" defaultValue={value("price")} autoComplete="off" {...describe("price")} />
         <Err name="price" />

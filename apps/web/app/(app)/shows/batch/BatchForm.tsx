@@ -43,7 +43,7 @@ const SHOWN = [
   ["seat", "座位", "text"],
 ] as const;
 /** 辨識讀得到、但清單上不顯示的欄位:原樣帶著一起存,存完可以到那一場去改 */
-const CARRIED = ["doorTime", "startTime", "price"] as const;
+const CARRIED = ["startTime", "price"] as const;
 
 /** `owner` 是登入者的 id,只用來分開同一個瀏覽器裡不同人的暫存清單 */
 type Props = { left: number; limit: number; keepPhotos: boolean; owner: string };
