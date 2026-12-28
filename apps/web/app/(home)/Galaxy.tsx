@@ -34,7 +34,7 @@ const at = (v: number) => 0.5 + v * 0.46;
  * 觸控直接用手指拖、滑鼠可以按住拖或用滾輪,鍵盤 Tab 到視窗外的星星時瀏覽器會自己捲過去。
  * 捲動位置交給瀏覽器管,這裡的狀態只有「打開哪一顆」和「放大到第幾級」,沒有 Effect。
  */
-export function Galaxy({ stars, stagger, zooms }: { stars: Star[]; stagger: number; zooms: number[] }) {
+export function Galaxy({ stars, stagger, zooms, base = "" }: { stars: Star[]; stagger: number; zooms: number[]; base?: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
@@ -147,7 +147,7 @@ export function Galaxy({ stars, stagger, zooms }: { stars: Star[]; stagger: numb
                   <div className="starcard">
                     <b>{s.name}</b>
                     <span>{s.when}{s.detail ? `　${s.detail}` : ""}</span>
-                    <ShowLink href={`/shows/${s.id}`} from=".galaxy li.on .star i">打開這一場</ShowLink>
+                    <ShowLink href={`${base}/shows/${s.id}`} from=".galaxy li.on .star i">打開這一場</ShowLink>
                   </div>
                 ) : null}
               </li>

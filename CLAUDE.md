@@ -6,7 +6,9 @@
 
 ```
 apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場、`/places` 常用場地、`/account` 設定(帳號、常用場地入口、備份、改密碼、登出;每一頁的頁首都連得到;首頁的連結在標誌旁邊,因為右上角是星空的放大鈕)。
-                 頁面是 Server Component,狀態放在網址上;
+                 `/demo/…` 是不用登入的示範(寫死的資料,見鐵律 1 的例外)。
+                 頁面是 Server Component,狀態放在網址上;星空首頁、回憶錄、單場頁的畫面各是一個只管畫的元件
+                 (`HomeScreen`、`MemoirScreen`、`ShowScreen`),自己的頁面和示範頁共用;
                  lib/shows.ts 是唯一碰 shows 表的地方;lib/places.ts 是唯一碰 places 表的地方;
                  lib/storage.ts 是唯一碰照片儲存空間的地方
 packages/core    業務邏輯(純函式,禁止 import 任何 IO 或 node: 模組,會被瀏覽器端 bundle)
@@ -24,7 +26,9 @@ db 與 core 共用的值(票券狀態、國家代碼)手動同步。
 1. **每一筆場次都屬於一個使用者。** 讀、改、刪 `shows` 一律經 `apps/web/lib/shows.ts`,
    而且一律帶 `user_id` 條件(常用場地的 `places` 表也一樣,經 `apps/web/lib/places.ts`);頁面、server action、route handler 各自呼叫 `requireUser()`,
    不能只靠外層 layout 擋。網址或表單帶來的 id 是使用者輸入。
-   唯一的例外是照片路由:它用 `getCurrentUser()`,沒登入回 404 而不是轉去登入頁(給 `<img>` 用的網址轉址沒有意義)
+   照片路由的做法不同:它用 `getCurrentUser()`,沒登入回 404 而不是轉去登入頁(給 `<img>` 用的網址轉址沒有意義)。
+   **真正不檢查登入的只有 `/demo` 底下的示範頁**(ADR-0009):它們不讀資料庫與儲存空間、不碰 `lib/shows.ts`/`lib/places.ts`/`lib/auth.ts`、
+   沒有任何寫入,資料只來自 `lib/demo.ts` 裡寫死的場次(查證過的真實演出,座位與心得是虛構的,不是任何人的紀錄)。要在 `/demo` 加東西,這幾條都要繼續成立
 2. 業務邏輯只寫在 `packages/core`;任何進資料庫的場次(表單、匯入)都先過 `parseShowInput`
 3. 登入失敗訊息不得分辨帳號是否存在;登入次數限制不得移除;密碼一律經 `packages/auth`
    雜湊後才進 DB,`password_hash` 為 NULL 的帳號不得登入(ADR-0002)

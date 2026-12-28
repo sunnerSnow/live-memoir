@@ -11,10 +11,10 @@ type Options = { years: [string, number][]; artists: [string, number][]; cities:
  * 篩選盤。狀態放在網址上(可以分享、可以按上一頁),選單一改就換網址;
  * 這裡沒有自己的 state,畫面由伺服器依網址重畫。
  */
-export function Filters({ view, value, options }: { view: string; value: FilterValues; options: Options }) {
+export function Filters({ view, value, options, base = "" }: { view: string; value: FilterValues; options: Options; base?: string }) {
   const router = useRouter();
   const pick = (key: keyof FilterValues) => (e: React.ChangeEvent<HTMLSelectElement>) =>
-    router.replace(memoirHref(view, { ...value, [key]: e.target.value }), { scroll: false });
+    router.replace(memoirHref(view, { ...value, [key]: e.target.value }, base), { scroll: false });
 
   const total = options.years.reduce((sum, [, count]) => sum + count, 0);
 
@@ -37,7 +37,7 @@ export function Filters({ view, value, options }: { view: string; value: FilterV
         : null}
       {select("city", "城市", options.cities)}
       {value.year || value.artist || value.city || value.country ? (
-        <Link className="reset" href={memoirHref(view, {})} scroll={false}>清除篩選</Link>
+        <Link className="reset" href={memoirHref(view, {}, base)} scroll={false}>清除篩選</Link>
       ) : null}
     </div>
   );
