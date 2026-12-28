@@ -19,8 +19,8 @@ const U = W / 100;
 const H = 30 * U;
 const MARGIN = 5 * U;
 const NIGHT = "#07124f";
-const FONT = '"Noto Sans TC", system-ui, sans-serif';
-const font = (weight: number, size: number) => `${weight} ${size}px ${FONT}`;
+// 字體名稱是 next/font 產生的(每次 build 可能不同),所以畫的時候從頁面上讀,不寫死
+const font = (weight: number, size: number) => `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
 
 /** 英文單字整個換行,中日韓文字可以逐字換行;一個字就比一行寬時才從中間切開 */
 function wrap(g: CanvasRenderingContext2D, text: string, width: number): string[] {

@@ -9,7 +9,7 @@ import { ShowForm } from "../../ShowForm";
 import { saveShow } from "../../actions";
 import { suggestionsFrom } from "../../suggestions";
 
-export const metadata = { title: "編輯這一場｜現場回憶錄" };
+export const metadata = { title: "編輯這一場" };
 
 export default async function EditShowPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();

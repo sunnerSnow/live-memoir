@@ -47,6 +47,8 @@ db 與 core 共用的值(票券狀態、國家代碼)手動同步。
 國家 → 城市 → 場館的下拉選單(`shows/PlaceFields.tsx`)三層互相牽動,是表單裡唯一有 state 的欄位;
 狀態怎麼轉換是 core `places.ts` 的純函式(`placeStart`、`placeWithCountry`、`placeWithCity`),元件只負責顯示。
 選單的選項是每個使用者自己在 `/places`(常用場地)增減的清單(ADR-0007);core 的 `PLACE_PRESETS` 只是那一頁可以挑的內建選項,表單不直接用。
+打開一場的連結用 `_components/ShowLink.tsx`:被點的星星或票根會長成單場頁的票根(瀏覽器的 View Transitions,寫在 `onClick`,沒有 Effect)。
+中文字體延後載入(`_components/CjkFonts.tsx`):`CjkFontFaces.tsx` 不可以從 layout 或頁面直接 import,否則會擋住第一次畫面(ADR-0008)。
 
 ## 介面文字
 

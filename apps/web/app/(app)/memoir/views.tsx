@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   TICKET_STATUS_LABEL, calendarYears, dayOf, daysBetween, dotted, hash, initial, monthOf, summarize, type Show,
 } from "@live-memoir/core";
+import { ShowLink } from "../../_components/ShowLink";
 import { Ticket, artistColors } from "../../_components/Ticket";
 import { memoirHref } from "./href";
 
@@ -14,9 +15,9 @@ export function Wall({ shows }: { shows: readonly Show[] }) {
     <ul className="grid">
       {[...shows].reverse().map((s, i) => (
         <li key={s.id} className="pop" style={stagger(i)}>
-          <Link className="card" href={`/shows/${s.id}`} aria-label={`${dotted(s.date)} ${s.artists.join("、")} ${s.title}`}>
+          <ShowLink className="card" href={`/shows/${s.id}`} aria-label={`${dotted(s.date)} ${s.artists.join("、")} ${s.title}`}>
             <Ticket show={s} />
-          </Link>
+          </ShowLink>
         </li>
       ))}
     </ul>
@@ -131,7 +132,7 @@ export function Plan({ shows, today }: { shows: readonly Show[]; today: string }
           <li key={s.id} className="plan">
             <p className="cd"><b>{daysBetween(today, s.date)}</b>天後</p>
             <div>
-              <Link className="card" href={`/shows/${s.id}`} aria-label={`${dotted(s.date)} ${s.artists.join("、")} ${s.title}`}><Ticket show={s} /></Link>
+              <ShowLink className="card" href={`/shows/${s.id}`} aria-label={`${dotted(s.date)} ${s.artists.join("、")} ${s.title}`}><Ticket show={s} /></ShowLink>
               {s.status || s.saleDate ? (
                 <p className="pmeta">
                   {s.status ? <span className="chip">{TICKET_STATUS_LABEL[s.status]}</span> : null}

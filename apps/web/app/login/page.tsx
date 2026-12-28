@@ -4,7 +4,7 @@ import { Brand } from "../_components/Brand";
 import { Sky } from "../_components/Sky";
 import { LoginForm } from "./LoginForm";
 
-export const metadata = { title: "登入｜現場回憶錄" };
+export const metadata = { title: "登入" };
 
 export default async function LoginPage() {
   if (await getCurrentUser()) redirect("/");

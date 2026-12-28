@@ -1,9 +1,9 @@
 "use client";
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { ShowLink } from "../_components/ShowLink";
 
 export type Star = {
   id: string;
@@ -25,7 +25,7 @@ const at = (v: number) => 0.5 + v * 0.46;
 
 /**
  * 場次的星星。每一顆是真的按鈕,所以滑鼠、觸控、鍵盤、螢幕閱讀器走的是同一條路:
- * 按一顆星 → 旁邊出現說明牌 → 牌上的連結打開那一場。
+ * 按一顆星 → 旁邊出現說明牌 → 牌上的連結打開那一場(那顆星會長成單場頁的票根,見 ShowLink)。
  *
  * 位置由伺服器算好(core 的 starLayout)用百分比擺放,一顆一顆亮起來靠 CSS 的
  * animation-delay。
@@ -147,7 +147,7 @@ export function Galaxy({ stars, stagger, zooms }: { stars: Star[]; stagger: numb
                   <div className="starcard">
                     <b>{s.name}</b>
                     <span>{s.when}{s.detail ? `　${s.detail}` : ""}</span>
-                    <Link href={`/shows/${s.id}`}>打開這一場</Link>
+                    <ShowLink href={`/shows/${s.id}`} from=".galaxy li.on .star i">打開這一場</ShowLink>
                   </div>
                 ) : null}
               </li>

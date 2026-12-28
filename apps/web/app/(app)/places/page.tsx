@@ -6,7 +6,7 @@ import { AddPlace } from "./AddPlace";
 import { RemovePlace } from "./RemovePlace";
 import { removePlaceAction } from "./actions";
 
-export const metadata = { title: "常用場地｜現場回憶錄" };
+export const metadata = { title: "常用場地" };
 
 export default async function PlacesPage() {
   const user = await requireUser();

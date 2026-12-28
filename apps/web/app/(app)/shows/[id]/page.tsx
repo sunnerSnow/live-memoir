@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TICKET_STATUS_LABEL, countryLabel, dotted, merchOf, photoPath, showCountry, songsOf } from "@live-memoir/core";
@@ -13,6 +14,13 @@ const NOTICES: Record<string, string> = {
 };
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** 分頁標題用演出名稱(沒有就用藝人)。一樣只查自己的場次;查不到就用預設標題,404 交給頁面本身 */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const user = await requireUser();
+  const show = await getShow(user.id, (await params).id);
+  return show ? { title: show.title || show.artists.join("、") } : {};
+}
 
 export default async function ShowPage({ params, searchParams }: Props) {
   const user = await requireUser();
@@ -34,7 +42,7 @@ export default async function ShowPage({ params, searchParams }: Props) {
   return (
     <main id="main" tabIndex={-1}>
       {notice ? <p className="notice" role="status">{notice}</p> : null}
-      <article className="sheet">
+      <article className="sheet show-sheet">
         <Ticket show={show} />
         <h1>{show.artists.join("、")}</h1>
         <dl>

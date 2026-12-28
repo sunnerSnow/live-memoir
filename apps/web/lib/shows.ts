@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { shows } from "@live-memoir/db";
 import type { Show, ShowInput } from "@live-memoir/core";
@@ -28,12 +29,13 @@ export async function listShows(userId: string): Promise<StoredShow[]> {
   return getDb().select(columns).from(shows).where(eq(shows.userId, userId)).orderBy(asc(shows.date), sql`${shows.startTime} = ''`, asc(shows.startTime), asc(shows.createdAt), asc(shows.id));
 }
 
-export async function getShow(userId: string, id: string): Promise<StoredShow | null> {
+// 同一次請求裡,分頁標題和頁面本身都會問同一場:cache 讓它只查一次(只在這一次請求內有效,鍵包含 userId)
+export const getShow = cache(async (userId: string, id: string): Promise<StoredShow | null> => {
   // 網址上的 id 是使用者輸入:不是 uuid 就不用問資料庫(問了會丟型別錯誤)
   if (!UUID.test(id)) return null;
   const rows = await getDb().select(columns).from(shows).where(and(eq(shows.userId, userId), eq(shows.id, id))).limit(1);
   return rows[0] ?? null;
-}
+});
 
 export async function createShows(userId: string, inputs: readonly ShowInput[]): Promise<string[]> {
   if (inputs.length === 0) return [];

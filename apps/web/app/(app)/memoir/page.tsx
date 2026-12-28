@@ -20,6 +20,8 @@ const NOTICES: Record<string, string> = {
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
+export const metadata = { title: "回憶錄" };
+
 export default async function MemoirPage({ searchParams }: { searchParams: Search }) {
   const user = await requireUser();
   const sp = await searchParams;
