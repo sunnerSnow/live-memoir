@@ -42,7 +42,7 @@ export function ShowLink({ href, from, children, ...rest }: Props) {
       const arrived = () => {
         const path = window.location.pathname;
         if (path === fromPath) return false;
-        return path !== href || document.querySelector(".show-sheet > .tk, .empty-state") !== null;
+        return path !== href || document.querySelector(".show-ticket > .tk, .empty-state") !== null;
       };
       while (performance.now() < giveUp && !arrived()) await wait(16);
       // 等不到(網路慢):不演動畫,畫面馬上解凍,新頁到了照常換上

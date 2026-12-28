@@ -265,6 +265,18 @@ main:focus{outline:none}
 .sheet h2{font-family:var(--serif);font-size:18px;font-weight:700;letter-spacing:.04em;margin:18px 0 8px}
 /* 分隔線只給單場頁(歌單、周邊);常用場地的國家區塊自己有線 */
 .show-sheet h2{margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}
+.show-ticket{container-type:inline-size}
+/* 寬螢幕的單場頁:不是一張小卡片,票根放大當主角、跟著捲動,資料直接寫在夜空上 */
+@media (min-width:1100px){
+  .show-sheet{max-width:1180px;margin-top:28px;padding:0;background:none;border:0;border-radius:0;container-type:normal;
+    display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(40px,5vw,80px);align-items:start}
+  .show-ticket{position:sticky;top:32px}
+  .show-info h1{font-size:clamp(40px,4.4vw,64px);line-height:1.12;margin:0 0 20px}
+  /* 多寫一層 .show-sheet:後面的 .sheet dl 權重相同,不加會被它蓋掉 */
+  .show-sheet .show-info dl{font-size:17px;gap:10px 24px;margin:0 0 20px;padding:18px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+  .show-info .memo{font-size:17px;padding:14px 18px;margin:20px 0}
+  .show-info .row{justify-content:flex-start;margin-top:28px}
+}
 .sheet dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:12px 0;font-size:15px}
 .sheet dt{color:var(--mute)}
 .sheet dd{margin:0;font-weight:700;overflow-wrap:anywhere}
@@ -367,7 +379,7 @@ textarea.field{resize:vertical}
 
 /* 從星星或票根牆打開一場:被點的那一顆(那一張)長成單場頁上的票根(ShowLink.tsx,View Transitions)。
    不支援的瀏覽器、或要求減少動態時,就是一般的換頁 */
-.show-sheet>.tk{view-transition-name:show-ticket}
+.show-ticket>.tk{view-transition-name:show-ticket}
 ::view-transition-group(show-ticket){animation-duration:.55s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 ::view-transition-old(show-ticket),::view-transition-new(show-ticket){height:100%;width:100%;object-fit:cover;border-radius:var(--r-l)}
 ::view-transition-old(root){animation-duration:.25s}

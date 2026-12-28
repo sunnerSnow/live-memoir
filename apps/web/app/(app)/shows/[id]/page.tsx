@@ -43,7 +43,9 @@ export default async function ShowPage({ params, searchParams }: Props) {
     <main id="main" tabIndex={-1}>
       {notice ? <p className="notice" role="status">{notice}</p> : null}
       <article className="sheet show-sheet">
-        <Ticket show={show} />
+        {/* 票根自己一個容器:它裡面的字是照容器寬度算的。寬螢幕時票根在左邊跟著捲動,資料在右邊 */}
+        <div className="show-ticket"><Ticket show={show} /></div>
+        <div className="show-info">
         <h1>{show.artists.join("、")}</h1>
         <dl>
           {rows.map(([label, v]) => (
@@ -79,6 +81,7 @@ export default async function ShowPage({ params, searchParams }: Props) {
           <SaveTicket show={{ date: show.date, artists: show.artists, title: show.title, venue: show.venue, city: show.city, seat: show.seat, photo: photoPath(show) }} />
           <Link className="btn" href={`/shows/${show.id}/edit`}>編輯</Link>
           <Link className="btn solid" href="/memoir">回票根牆</Link>
+        </div>
         </div>
       </article>
     </main>
