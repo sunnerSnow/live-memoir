@@ -127,7 +127,7 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, plac
         setPicked(await shrink(file, 1000, 0.82));
         setPhotoError("");
       }
-      setScanMessage(`已填入 ${Object.keys(result.values).length} 個欄位，核對後再儲存。${usePhoto ? "這張照片會放在票根上，不要的話可以在下面拿掉。" : ""}`);
+      setScanMessage(`已填入 ${Object.keys(read).length} 個欄位，核對後再儲存。${usePhoto ? "這張照片會放在票根上，不要的話可以在下面拿掉。" : ""}`);
     } catch {
       setScanMessage("沒辦法讀這張照片，請確認網路後再試，或直接手動填。");
     } finally {
@@ -187,7 +187,7 @@ export function ShowForm({ title, action, initial, cancelHref, suggestions, plac
         <input className="field" type="time" name="startTime" defaultValue={value("startTime")} {...describe("startTime")} />
         <Err name="startTime" />
       </label>
-      {/* 表單只留開演時間。以前填過開場時間的場次,編輯時原樣帶著,不會被清掉 */}
+      {/* 表單和單場頁都只有開演時間。以前填過開場時間的場次,編輯時原樣帶著(留在資料庫與備份裡),不會被清掉 */}
       <input type="hidden" name="doorTime" value={value("doorTime")} />
       <label>票價
         <input className="field" name="price" inputMode="numeric" placeholder="只填數字，可以不填" defaultValue={value("price")} autoComplete="off" {...describe("price")} />

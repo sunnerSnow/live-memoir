@@ -173,8 +173,11 @@ export function BatchForm({ left: leftAtStart, limit, keepPhotos, owner }: Props
           canScan = result.left;
         }
         if (result.ok) {
-          const count = Object.keys(result.values).length;
-          const values = mergeScan({ country: COUNTRY_UNSET }, result.values);
+          // 開場時間清單上沒有、也不會存:讀到了也不算、不留
+          const read = { ...result.values };
+          delete read.doorTime;
+          const count = Object.keys(read).length;
+          const values = mergeScan({ country: COUNTRY_UNSET }, read);
           settle(key, `讀到 ${count} 個欄位，請核對。`, values);
           land(key, values);
         } else {

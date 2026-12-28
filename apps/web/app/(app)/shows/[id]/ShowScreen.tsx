@@ -17,7 +17,7 @@ export function ShowScreen({ show, notice, actions }: Props) {
   const artist = show.artists[0] ?? "";
   const rows = ([
     ["日期", dotted(show.date)], ["演出", show.title], ["場館", show.venue], ["城市", show.city], ["國家", countryLabel(showCountry(show))], ["座位", show.seat],
-    ["開場", show.doorTime], ["開演", show.startTime], ["票價", show.price === null ? "" : show.price.toLocaleString("en-US")],
+    ["開演", show.startTime], ["票價", show.price === null ? "" : show.price.toLocaleString("en-US")],
     ["票券", show.status ? TICKET_STATUS_LABEL[show.status] : ""],
   ] as const).filter(([, v]) => v !== "");
   const songs = songsOf(show.setlist);
