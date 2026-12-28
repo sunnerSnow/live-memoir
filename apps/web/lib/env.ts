@@ -1,5 +1,6 @@
 import "server-only";
 import { parseEnv, z } from "@live-memoir/config";
+import { scanMonthlyLimit } from "@live-memoir/core";
 
 /** `.env.example` 裡的範例值。repo 是公開的,所以這個字串等於人人都知道 */
 const EXAMPLE_SESSION_SECRET = "dev-session-secret-change-me";
@@ -24,6 +25,8 @@ export const env = parseEnv(
       /** 「拍票券,自動填入」的 Gemini 金鑰;不填就不顯示這個功能(ADR-0006) */
       GEMINI_API_KEY: blankable(z.string().min(1)),
       GEMINI_MODEL: blankable(z.string().regex(/^[a-z0-9.\-]+$/)),
+      /** 每個人每個月可以辨識幾張票券;不填用 core 的預設值,0 = 不開放(ADR-0010) */
+      SCAN_MONTHLY_LIMIT: blankable(z.string().regex(/^\d{1,6}$/)),
     })
     .superRefine((v, ctx) => {
       const s3 = [v.S3_ENDPOINT, v.S3_BUCKET, v.S3_ACCESS_KEY_ID, v.S3_SECRET_ACCESS_KEY].filter((x) => x !== undefined).length;
@@ -43,9 +46,9 @@ export const env = parseEnv(
     }),
 );
 
-/** 有沒有設定辨識票券用的金鑰。沒有的話表單上不出現「拍票券,自動填入」 */
+/** 有沒有開放辨識票券:要有金鑰,而且每月上限不是 0。沒有的話表單上不出現「拍票券,自動填入」和「一次加很多張」 */
 export function scanEnabled(): boolean {
-  return env.GEMINI_API_KEY !== undefined;
+  return env.GEMINI_API_KEY !== undefined && scanMonthlyLimit(env.SCAN_MONTHLY_LIMIT) > 0;
 }
 
 /**

@@ -10,3 +10,4 @@ export * from "./sky";
 export * from "./photo";
 export * from "./scan";
 export * from "./places";
+export * from "./quota";

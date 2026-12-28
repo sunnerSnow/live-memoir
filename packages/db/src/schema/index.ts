@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -97,5 +97,27 @@ export const loginAttempts = pgTable(
   (t) => [
     index("login_attempts_email_idx").on(t.email, t.attemptedAt),
     index("login_attempts_ip_idx").on(t.ip, t.attemptedAt),
+  ],
+);
+
+/**
+ * 票券辨識的用量:每個使用者每個月送去辨識了幾張(ADR-0010)。
+ * 每一列屬於一個使用者,讀寫都帶 `user_id` 條件。`month` 是 `YYYY-MM`(台灣時間的月份);
+ * 新的月份就是新的一列,舊的留著當紀錄。
+ */
+export const scanUsage = pgTable(
+  "scan_usage",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    month: text("month").notNull(),
+    count: integer("count").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.month] }),
+    check("scan_usage_month_format", sql`${t.month} ~ '^[0-9]{4}-[0-9]{2}$'`),
+    check("scan_usage_count_nonnegative", sql`${t.count} >= 0`),
   ],
 );

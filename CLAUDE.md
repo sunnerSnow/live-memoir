@@ -5,12 +5,12 @@
 ## 架構地圖
 
 ```
-apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場、`/places` 常用場地、`/account` 設定(帳號、常用場地入口、備份、改密碼、登出;每一頁的頁首都連得到;首頁的連結在標誌旁邊,因為右上角是星空的放大鈕)。
+apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場(`/shows/batch` 是一次加很多張票券)、`/places` 常用場地、`/account` 設定(帳號、常用場地入口、備份、改密碼、登出;每一頁的頁首都連得到;首頁的連結在標誌旁邊,因為右上角是星空的放大鈕)。
                  `/demo/…` 是不用登入的示範(寫死的資料,見鐵律 1 的例外)。
                  頁面是 Server Component,狀態放在網址上;星空首頁、回憶錄、單場頁的畫面各是一個只管畫的元件
                  (`HomeScreen`、`MemoirScreen`、`ShowScreen`),自己的頁面和示範頁共用;
                  lib/shows.ts 是唯一碰 shows 表的地方;lib/places.ts 是唯一碰 places 表的地方;
-                 lib/storage.ts 是唯一碰照片儲存空間的地方
+                 lib/storage.ts 是唯一碰照片儲存空間的地方;lib/scanUsage.ts 是唯一碰 scan_usage 表(票券辨識的每月用量)的地方
 packages/core    業務邏輯(純函式,禁止 import 任何 IO 或 node: 模組,會被瀏覽器端 bundle)
 packages/db      Drizzle schema + migrations + 建帳號指令
 packages/auth    密碼雜湊(scrypt;只有 node 端會用,不可被 core 依賴)
@@ -38,16 +38,20 @@ db 與 core 共用的值(票券狀態、國家代碼)手動同步。
 7. `packages/core/src/ticket.ts` 的 `hash` 不可改:改了所有既有票根的顏色與圖樣都會變
 8. **票根照片不公開。** 只從 `/shows/[id]/photo` 送出,而且先用 `getShow` 確認是本人的場次;
    物件名稱由伺服器產生,不收使用者給的;只收 JPEG(core 的 `checkPhoto`)(ADR-0005)
-9. 辨識模型的回答是不可信的輸入:一律經 core 的 `readTicketScan`,而且只填進表單,不直接寫資料庫(ADR-0006)
+9. 辨識模型的回答是不可信的輸入:一律經 core 的 `readTicketScan`,而且只填進表單,不直接寫資料庫(ADR-0006)。
+   每次送去辨識之前都要先過 `takeScan`(每人每月的上限,ADR-0010);不得有繞過它直接呼叫辨識服務的路
 
 ## React
 
-遵守 react-effect-guard:預設不用 useEffect。目前只有三個 Effect,都是同步 React 以外的東西、都有 cleanup:
+遵守 react-effect-guard:預設不用 useEffect。目前只有四個 Effect,都是同步 React 以外的東西、都有 cleanup:
 `Sky.tsx`(回憶錄的背景星塵)與 `(home)/GalaxyDust.tsx`(首頁的星系)同步 canvas 繪圖迴圈與視窗狀態;
 `memoir/MapView.tsx` 同步 Leaflet、點亮用的計時器與海岸線的下載。
+`shows/batch/BatchForm.tsx` 在打開時把暫存在瀏覽器 IndexedDB 的清單讀回來(寫入都在事件處理裡)。
 首頁的星星是 `<button>`,位置由伺服器用 core 的 `starLayout` 算好,不靠 Effect。星星太密時可以放大(級數是 core 的 `starZoomLevels`):放大後是瀏覽器原生的捲動視窗,捲動寫在事件處理裡,也不靠 Effect。篩選與檢視方式放在網址上,由伺服器重畫;
 表單不受控,用 `useActionState`,由 `onSubmit` 自己送(不用 `<form action>`:它在動作結束後會重設表單,
 驗證沒過時選單會跳回預設值);選照片、拍票券都寫在事件處理裡(辨識填入後用 key 重新掛載欄位),沒有 Effect。
+一次加很多張票券(`shows/batch/BatchForm.tsx`)也一樣:逐張辨識、逐場儲存都在事件處理裡跑,清單是 state,欄位不受控。
+還沒存的清單同時暫存在瀏覽器裡(`shows/batch/draft.ts`,唯一碰 IndexedDB 的地方;不進伺服器,用登入者的 id 分開)。
 國家 → 城市 → 場館的下拉選單(`shows/PlaceFields.tsx`)三層互相牽動,是表單裡唯一有 state 的欄位;
 狀態怎麼轉換是 core `places.ts` 的純函式(`placeStart`、`placeWithCountry`、`placeWithCity`),元件只負責顯示。
 選單的選項是每個使用者自己在 `/places`(常用場地)增減的清單(ADR-0007);core 的 `PLACE_PRESETS` 只是那一頁可以挑的內建選項,表單不直接用。
