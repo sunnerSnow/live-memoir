@@ -11,7 +11,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="wrap">
       <header className="top">
         <Brand href="/" />
-        <Link className="btn solid" href="/shows/new">新增一場</Link>
+        <nav className="top-go" aria-label="主要功能">
+          <Link className="linkish" href="/account">設定</Link>
+          <Link className="btn solid" href="/shows/new">新增一場</Link>
+        </nav>
       </header>
       {children}
       </div>

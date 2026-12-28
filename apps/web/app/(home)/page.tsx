@@ -27,7 +27,7 @@ export default async function HomePage() {
   return (
     <div className="home">
       <GalaxyDust />
-      <header className="home-top"><Brand /></header>
+      <header className="home-top"><Brand /><Link className="linkish" href="/account">設定</Link></header>
       {stars.length > 0 ? <Galaxy stars={stars} stagger={starStagger(stars.length)} zooms={starZoomLevels(stars.length)} /> : null}
       <main className="hero" id="main" tabIndex={-1}>
         <h1>每一場，<br />都是一顆星。</h1>
@@ -39,7 +39,7 @@ export default async function HomePage() {
               : "這片星空還是空的。記下第一場，它就會亮起第一顆星。"}
         </p>
         <div className="hero-go">
-          {/* 還沒有任何場次也要有路去回憶錄:匯入備份和登出都在那一頁 */}
+          {/* 還沒有任何場次也要有路去回憶錄(空的回憶錄會說下一步做什麼) */}
           {stars.length > 0 || upcoming.length > 0 ? (
             <>
               <Link className="btn solid" href="/memoir">打開回憶錄</Link>

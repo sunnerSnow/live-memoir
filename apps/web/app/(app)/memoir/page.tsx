@@ -3,10 +3,8 @@ import { applyFilters, cityName, filterOptions, isCountryCode, importSummary, ma
 import { requireUser } from "@/lib/auth";
 import { APP_TIME_ZONE } from "@/lib/env";
 import { listShows } from "@/lib/shows";
-import { logout } from "../../login/actions";
 import { Filters } from "./Filters";
 import { memoirHref } from "./href";
-import { ImportBackup } from "./ImportBackup";
 import { MapView } from "./MapView";
 import { Months, Plan, Stats, Wall } from "./views";
 
@@ -73,6 +71,7 @@ export default async function MemoirPage({ searchParams }: { searchParams: Searc
           <div className="empty-state">
             <p>這片夜空還沒有星星。<br />從你記得最清楚的那一場開始。</p>
             <Link className="btn solid" href="/shows/new">新增第一場</Link>
+            <p className="small">有備份檔的話，到<Link className="linkish" href="/account">設定</Link>匯入。</p>
           </div>
         ) : past.length === 0 ? (
           <p className="empty-state">你的場次都還沒到。<br />到「計畫」看倒數。</p>
@@ -100,14 +99,6 @@ export default async function MemoirPage({ searchParams }: { searchParams: Searc
 
       <footer className="foot">
         <p>票根是依藝人名字自動畫出來的紀念圖，不是官方視覺，也不是入場憑證。</p>
-        <div className="tools">
-          <span>{user.name} 已登入</span>
-          {all.length > 0 ? <a className="linkish" href="/backup" download>匯出備份</a> : null}
-          <ImportBackup />
-          <Link className="linkish" href="/places">常用場地</Link>
-          <Link className="linkish" href="/account">改密碼</Link>
-          <form action={logout}><button className="linkish">登出</button></form>
-        </div>
       </footer>
     </>
   );

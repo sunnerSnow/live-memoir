@@ -5,7 +5,7 @@
 ## 架構地圖
 
 ```
-apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場、`/places` 常用場地、`/account` 改密碼。
+apps/web         Next.js 15(App Router)。`/` 星空首頁、`/memoir` 回憶錄、`/shows/…` 單場、`/places` 常用場地、`/account` 設定(帳號、常用場地入口、備份、改密碼、登出;每一頁的頁首都連得到;首頁的連結在標誌旁邊,因為右上角是星空的放大鈕)。
                  頁面是 Server Component,狀態放在網址上;
                  lib/shows.ts 是唯一碰 shows 表的地方;lib/places.ts 是唯一碰 places 表的地方;
                  lib/storage.ts 是唯一碰照片儲存空間的地方

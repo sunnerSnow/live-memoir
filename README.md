@@ -56,7 +56,7 @@ pnpm dev                      # http://localhost:3000
    - `SESSION_SECRET`:隨機值,產生方式見 `.env.example`。**不要設 `ALLOW_EXAMPLE_SESSION_SECRET`**
    - 要用照片:`S3_ENDPOINT`(`https://<帳號 ID>.r2.cloudflarestorage.com`)、`S3_BUCKET`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`
    - 要用拍票券:`GEMINI_API_KEY`
-5. **改區域**:Settings → Functions → Function Region 選 Singapore(`sin1`),和資料庫同一區,不然每一頁都要繞去美國。
+5. **區域**:`apps/web/vercel.json` 已經指定 Singapore(`sin1`),和資料庫同一區,不用在後台改。(不指定的話預設在美國,每一頁、每張照片都要繞過去。)
 6. 部署後實測一次:登入、新增一場、上傳照片、拍一張票券。Gemini 只在本機用替身測過。
 
 改了環境變數要 **Redeploy** 才生效;瀏覽器可能還留著舊頁面,重新整理或重新登入一次。

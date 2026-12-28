@@ -80,7 +80,7 @@ export function PlaceFields({ initial, errors, places }: Props) {
       </label>
 
       {/* 這裡刻意不放連結:點了會離開頁面,填到一半的內容和選好的照片都會不見 */}
-      <p className="small">城市和場館的選項，可以到回憶錄頁最下面的「常用場地」增減。</p>
+      <p className="small">城市和場館的選項，可以到「設定」裡的「常用場地」增減。</p>
 
       <input type="hidden" name="city" value={out.city} />
       <input type="hidden" name="venue" value={out.venue} />

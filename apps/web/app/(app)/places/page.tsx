@@ -53,7 +53,7 @@ export default async function PlacesPage() {
           );
         })}
         <div className="row">
-          <Link className="btn" href="/memoir">回回憶錄</Link>
+          <Link className="btn" href="/account">回設定</Link>
           <Link className="btn solid" href="/shows/new">新增一場</Link>
         </div>
       </section>

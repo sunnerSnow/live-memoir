@@ -58,11 +58,11 @@ export function ImportBackup() {
 
   return (
     <>
-      <button type="button" className="linkish" onClick={() => input.current?.click()} disabled={pending}>
+      <button type="button" className="btn" onClick={() => input.current?.click()} disabled={pending}>
         {pending ? "匯入中…" : "匯入備份"}
       </button>
       <input ref={input} type="file" accept="application/json,.json" hidden onChange={onFile} />
-      {message ? <span role="alert">{message}</span> : null}
+      {message ? <p className="small" role="alert">{message}</p> : null}
     </>
   );
 }
