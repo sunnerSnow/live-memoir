@@ -84,7 +84,10 @@ export async function scanTicket(formData: FormData): Promise<ScanResult> {
     return { ok: false, left: taken.left, stop: true, message: "辨識服務沒有讀這張照片，請手動填，晚一點再試。" };
   }
 
-  const values = readTicketScan(scanReplyText(await response.json().catch(() => null)));
+  // 標頭到了、內文沒收完(逾時、斷線):和連不上一樣,這一次算了,批次不要接著送
+  const reply: unknown = await response.json().catch(() => undefined);
+  if (reply === undefined) return { ok: false, left: taken.left, stop: true, message: "辨識的回應沒有收完，請手動填，或晚一點再試。" };
+  const values = readTicketScan(scanReplyText(reply));
   const left = taken.left;
   if (Object.keys(values).length === 0) return { ok: false, left, message: "票面上讀不到可以用的資訊，請手動填。" };
   return { ok: true, values, left };

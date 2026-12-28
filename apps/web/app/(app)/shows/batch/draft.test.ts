@@ -32,7 +32,7 @@ describe("批次清單的暫存", () => {
     const me = someone();
     await addDraft(me, draft(1));
     await addDraft(me, draft(2));
-    expect(await editDraft(me, 1, { values: { title: "改過" }, reading: false })).toBe(true);
+    expect(await editDraft(me, 1, { values: { title: "改過" }, reading: false })).toBe("ok");
     expect((await loadDraft(me))?.map((d) => d.values.title)).toEqual(["改過", "第 2 張"]);
   });
 
@@ -40,8 +40,19 @@ describe("批次清單的暫存", () => {
     const me = someone();
     await addDraft(me, draft(1));
     await dropDraft(me, 1);
-    expect(await editDraft(me, 1, { values: { title: "晚到的修改" } })).toBe(true);
+    expect(await editDraft(me, 1, { values: { title: "晚到的修改" } })).toBe("gone");
     expect(await loadDraft(me)).toEqual([]);
+  });
+
+  it("晚到的辨識結果只填進還在等的列,不蓋掉使用者已經動手填的", async () => {
+    const me = someone();
+    await addDraft(me, draft(1, { reading: true }));
+    await addDraft(me, draft(2, { reading: true }));
+    // 第 2 張使用者已經自己填了
+    await editDraft(me, 2, { values: { title: "手填的" }, reading: false });
+    expect(await editDraft(me, 1, { values: { title: "讀到的" }, reading: false }, true)).toBe("ok");
+    expect(await editDraft(me, 2, { values: { title: "讀到的" }, reading: false }, true)).toBe("ok");
+    expect((await loadDraft(me))?.map((d) => [d.values.title, d.reading])).toEqual([["讀到的", false], ["手填的", false]]);
   });
 
   it("佔位:第一次拿得到,第二次是 busy,放掉之後可以再拿", async () => {

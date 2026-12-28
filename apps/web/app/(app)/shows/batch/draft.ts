@@ -128,16 +128,25 @@ export async function addDraft(owner: string, draft: Draft): Promise<boolean> {
   return done !== null;
 }
 
-/** 改一列的內容。那一列已經不在(別的分頁存掉或移除了)就不動,不會把它寫回來 */
-export async function editDraft(owner: string, key: number, change: Partial<Pick<Draft, "values" | "reading" | "unsure">>): Promise<boolean> {
-  const done = await run<true>("readwrite", (rows) => {
+/**
+ * 改一列的內容。那一列已經不在(別的分頁存掉或移除了、瀏覽器清掉了)就不動,不會把它寫回來,回 `gone`;
+ * 寫不進去回 `fail`。`ifReading`:只有那一列還在等辨識結果時才改 ——
+ * 使用者已經動手填過的列,晚到的辨識結果不要蓋掉它。
+ */
+export async function editDraft(owner: string, key: number, change: Partial<Pick<Draft, "values" | "reading" | "unsure">>, ifReading = false): Promise<"ok" | "gone" | "fail"> {
+  const done = await run<"ok" | "gone">("readwrite", (rows, _photos, set) => {
     const read = rows.get([owner, key]);
     read.onsuccess = () => {
       const now = read.result as RowRecord | undefined;
-      if (now) rows.put({ ...now, ...change } satisfies RowRecord);
+      if (!now) {
+        set("gone");
+        return;
+      }
+      set("ok");
+      if (!ifReading || now.reading) rows.put({ ...now, ...change } satisfies RowRecord);
     };
   });
-  return done !== null;
+  return done?.[0] ?? "fail";
 }
 
 /**
