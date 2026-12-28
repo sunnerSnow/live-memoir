@@ -7,7 +7,7 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <Sky />
-      <div className="wrap">
+      <div className="wrap demo">
         <header className="top">
           <Brand href="/demo" />
           <nav className="top-go" aria-label="主要功能">

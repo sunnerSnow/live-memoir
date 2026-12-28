@@ -379,7 +379,10 @@ textarea.field{resize:vertical}
 @media (prefers-reduced-motion:reduce){.pop,.star i,.tag,.pin.flash{animation:none}.tk,.bub,.face,.btn,.pin,.star i{transition:none}}
 @media print{.top,.tray,.seg,.notice,.foot,.sky{display:none}body{background:#fff;color:#000}
   /* 示範的說明要跟著印出來:少了它,真實藝人加虛構座位的票根會像真的紀錄 */
-  .notice.demo-note{display:block;background:none;border:1px solid #000;color:#000}}
+  .notice.demo-note{display:block;background:none;border:1px solid #000;color:#000}
+  /* 說明只印在第一頁,票根牆印成多頁時每一張票根下面各帶一行 */
+  .demo .card{break-inside:avoid}
+  .demo .card::after{content:"示範：座位是虛構的，不是任何人的紀錄";display:block;margin:2px 0 6px;font-size:11px;color:#000}}
 
 /* 常用場地 */
 .place-country{margin-top:18px;padding-top:6px;border-top:1px solid var(--rule)}
